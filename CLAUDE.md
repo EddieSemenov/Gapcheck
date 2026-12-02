@@ -54,14 +54,22 @@ runs/                 results, checkpoints, datasets (git-ignored)
   conventions only. The mapping to firmware angles lives in `hardware/` and nowhere else.
 - Gripper: the MJCF actuator takes metres, 0 = open, −0.0525 = closed (52.5 mm travel per finger). Policies see
   a normalised value in [0, 1], 0 = open, 1 = closed; the conversion is in one place.
-- State and action: 6 joint positions + gripper. Actions are joint deltas per control step plus an absolute
-  gripper target, at 20 Hz (TBD confirm rate).
+- Control runs at 20 Hz. An action is a joint delta for the six arm joints plus an absolute gripper target.
+  Deltas add to the commanded target, not to the measured joints. Policies return chunks of 1 to 16 actions.
+- Every policy sits behind `policy/base.py:Policy` and every environment behind `sim/env.py:Env`. The safety
+  filter (`control/safety.py`, limits in `configs/parol6_limits.json`) runs in the eval runner between the two.
+- Only policies that declare `privileged = True` see ground truth (`Observation.truth`).
+- Seed bank `dev` is for tuning. Never run, inspect or tune on `heldout` except to produce a reported number.
 - World frame: z up, origin at the arm base. Quaternions in MuJoCo order (w, x, y, z).
 - Camera: `msg_camera` on `msg_gripper_link`, 1280x720, 51.5 degrees vertical FOV. Uncalibrated against the
   real camera. Images are HxWx3 uint8 RGB.
 - Pose error is reported in millimetres and degrees for reading. Stored values stay in metres and radians.
 - Model caveat: actuator gains, torque limits, link masses and inertias in the upstream model are estimates
-  inherited from PAR6, not measured on a PAROL6.
+  inherited from PAR6, not measured on a PAROL6. Three things are changed in our layer (`sim/model.py`), never
+  in the vendored files: the missing base/shoulder contact exclusion, gravity feedforward on the arm, and a
+  force-limited gripper (5 N; the real MSG is rated 31 to 76 N, the shipped servo gives about 0.6 N on a pawn).
+- Joint velocity limits come from the PAROL commander and are provisional; the acceleration limit (2 rad/s^2)
+  is a placeholder. Both live in `configs/parol6_limits.json`.
 
 ## Setup
 
@@ -84,7 +92,7 @@ This machine is WSL2 with an RTX 4080 (16 GB). EGL here is Mesa llvmpipe, i.e. s
 (measured in M0: about 45 ms per `msg_camera` frame at either 1280x720 or 640x360). It works; it is slow for
 large rendered datasets. Ask before switching backend.
 
-Always build the model through `parol6_learn.sim.check_model.load()`, never straight from the XML: it adds a
+Always build the model through `parol6_learn.sim.model` (`load_spec`, `load_model`), never straight from the XML: it adds a
 contact exclusion between `base_link` and `shoulder_link` that the shipped file is missing (see
 `assets/parol6/VENDORED.md` and the M0 notes in PLAN.md).
 
@@ -93,8 +101,10 @@ contact exclusion between `base_link` and `shoulder_link` that the shipped file 
 Working now:
 
 ```bash
-.venv/bin/python -m pytest -q                                                 # fast tests, no rendering
-MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_model # M0: load + stability + one frame
+.venv/bin/python -m pytest -q                                                                # fast tests, no rendering
+MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_model                # M0
+PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --policy scripted --bank dev --check # M1
+PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --bank dev --sweep 0,2,3,4,5,10      # pose-noise sweep
 ```
 
 The package is not installed into the venv; run modules with `PYTHONPATH=src` (pytest sets it itself).
@@ -102,7 +112,6 @@ The package is not installed into the venv; run modules with `PYTHONPATH=src` (p
 Placeholders:
 
 ```bash
-PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --policy scripted --bank dev        # TBD M1
 PYTHONPATH=src .venv/bin/python -m parol6_learn.perception.eval                              # TBD M2
 PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --policy <name> --bank heldout      # TBD M3
 PYTHONPATH=src .venv/bin/python -m parol6_learn.policy.record --policy scripted --episodes N # TBD M5

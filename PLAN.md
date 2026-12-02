@@ -61,7 +61,24 @@ Runnable check: `.venv/bin/python -m parol6_learn.sim.check_model`
 - Renders one `msg_camera` frame with `MUJOCO_GL=egl` to `runs/m0/` and reports whether EGL was hardware or
   software.
 
-## M1: eval harness runs on the PAROL6 MJCF with a scripted baseline
+## M1: eval harness runs on the PAROL6 MJCF with a scripted baseline (done 2026-12-02)
+
+Result: `PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --policy scripted --bank dev --check` passes.
+
+- Scene: 6x6 board of 28 mm squares centred 0.21 m in front of the base (sized from a reach map: pointing
+  straight down, the gripper covers a disc of about 0.31 m radius), cylinder pawn 14 mm x 40 mm, 8 g.
+- Scripted baseline with ground-truth poses, dev bank: 20/20 episodes (95% interval 84 to 100%), median
+  placement error 0.5 mm, median time 11 s, no safety-clipped steps, second run identical hash for hash.
+- Pose-noise sweep (sigma per axis on pawn and board positions, redrawn at every look), 20 episodes each:
+  0 mm 100%, 2 mm 100%, 3 mm 95%, 4 mm 85%, 5 mm 70%, 10 mm 25%. So perception needs to be good to
+  about 3 mm; that is the M2 target.
+- The shipped gripper servo squeezes a pawn with about 0.6 N and drops it in transit. The real MSG is rated 31
+  to 76 N with force control, so the sim gripper is now a stiff servo capped at 5 N.
+- Deviations from the plan below: forward kinematics and the Jacobian come from MuJoCo on a private copy of
+  the robot model instead of an exported JSON chain (the IK algorithm is the one from `kin.py`); distractor
+  pawns are kept at least two squares from the start and target squares, because the 24 mm thick jaws cannot
+  reach between adjacent pawns; no skill yet for a pawn that has fallen over (reported as a plan failure).
+- Not modelled: collisions between the arm and the scene during transit are not checked by the planner.
 
 Work
 - `Env` protocol: `reset(task, seed)`, `step(action)`, `state_hash()`. In-process, no HTTP.

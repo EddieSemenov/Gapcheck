@@ -29,11 +29,10 @@ os.environ.setdefault("MUJOCO_GL", "egl")  # headless rendering; must be set bef
 import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[3]
-SCENE = REPO / "assets" / "parol6" / "scene_msg.xml"
+from parol6_learn.sim.model import (  # noqa: E402
+    ARM_JOINTS, CAMERA, FINGER_JOINTS, FINGER_TRAVEL, REPO, SCENE, arm_dof_adr, arm_qpos_adr, load_spec,
+)
 
-ARM_JOINTS = ("base_joint", "shoulder_joint", "elbow_joint", "wrist_1_joint", "wrist_2_joint", "wrist_3_joint")
-FINGER_JOINTS = ("left_finger_joint", "right_finger_joint")
 ACTUATORS = ("base_actuator", "shoulder_actuator", "elbow_actuator", "wrist_1_actuator", "wrist_2_actuator",
              "wrist_3_actuator", "gripper_actuator")
 # Expected position ranges; None = unlimited in the MJCF.
@@ -45,8 +44,6 @@ ARM_RANGES = {
     "wrist_2_joint": (-2.1, 2.1),
     "wrist_3_joint": None,
 }
-FINGER_TRAVEL = 0.0525
-CAMERA = "msg_camera"
 CAMERA_W, CAMERA_H, CAMERA_FOVY_DEG = 1280, 720, 51.5
 
 DURATION = 5.0
@@ -58,23 +55,13 @@ DRIFT_TOL = 1e-3  # rad, gravity-comp joint drift over DURATION
 HOLD_TOL = 0.05  # rad, move-and-hold final error
 
 
-# The shipped MJCF excludes contact between "world" and shoulder_link, but the base mesh belongs to the fixed
-# body base_link, so the exclusion does not apply and the two meshes collide permanently (about 9 mm overlap).
-# The vendored file stays untouched; the missing exclusion is added here when the model is compiled.
-EXTRA_EXCLUDES = (("base_link", "shoulder_link"),)
-
-
 def load(*, as_shipped: bool = False) -> tuple[mujoco.MjModel, list[str]]:
     """Compile the vendored scene. Returns the model and any warnings raised while compiling.
 
-    as_shipped=True compiles the files exactly as vendored; the default adds EXTRA_EXCLUDES."""
+    as_shipped=True compiles the files exactly as vendored; the default adds the fixes in sim/model.py."""
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        spec = mujoco.MjSpec.from_file(str(SCENE))
-        if not as_shipped:
-            for a, b in EXTRA_EXCLUDES:
-                spec.add_exclude(name=f"{a}__{b}", bodyname1=a, bodyname2=b)
-        model = spec.compile()
+        model = load_spec(as_shipped=as_shipped).compile()
     return model, [str(w.message) for w in caught]
 
 
@@ -85,14 +72,6 @@ def contacts_at(model: mujoco.MjModel, qpos: np.ndarray) -> list[tuple[str, str,
     mujoco.mj_forward(model, data)
     return [(model.body(model.geom_bodyid[c.geom1]).name, model.body(model.geom_bodyid[c.geom2]).name,
              float(-c.dist)) for c in data.contact[:data.ncon]]
-
-
-def arm_qpos_adr(model: mujoco.MjModel) -> np.ndarray:
-    return np.array([model.jnt_qposadr[model.joint(j).id] for j in ARM_JOINTS])
-
-
-def arm_dof_adr(model: mujoco.MjModel) -> np.ndarray:
-    return np.array([model.jnt_dofadr[model.joint(j).id] for j in ARM_JOINTS])
 
 
 def check_structure(model: mujoco.MjModel, compile_warnings: list[str]) -> dict:
