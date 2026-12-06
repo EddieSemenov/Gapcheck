@@ -29,6 +29,7 @@ When in doubt about a source, re-implement from the idea and say where the idea 
 ```
 assets/parol6/        vendored MJCF and meshes (unmodified), LICENSE, ATTRIBUTION
 assets/tasks/         task scenes and printable part models
+assets/scenes/        static surroundings (desk, walls) in a room frame; base pose and tape values in configs/room.json
 configs/              limits, tasks, seed banks, variation profiles
 src/parol6_learn/
   sim/                Env protocol, MuJoCo envs, model checks, rendering, seeded variation
@@ -105,6 +106,7 @@ Working now:
 MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_model                # M0
 PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --policy scripted --bank dev --check # M1
 PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --bank dev --sweep 0,2,3,4,5,10      # pose-noise sweep
+MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_scene desk_v0        # S1
 ```
 
 The package is not installed into the venv; run modules with `PYTHONPATH=src` (pytest sets it itself).

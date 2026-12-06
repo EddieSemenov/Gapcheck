@@ -1,0 +1,49 @@
+{
+  "_comment": "Metres and radians. Room frame: origin at the desk's front-left top corner as you sit at it, x to the right along the front edge, y towards the wall, z up. So the desk top is at z = 0 and the floor at z = -desk.height. base_pose is the arm base frame in the room frame; yaw 0 means the arm's forward direction (+x in the world frame) points along room +x, i.e. to the right along the desk.",
+  "desk": {
+    "model": "VASAGLE (Songmics) computer desk with 2 shelves, rustic brown + black, 100 x 50 x 75 cm",
+    "width": 1.0,
+    "depth": 0.5,
+    "height": 0.75,
+    "top_thickness": 0.015
+  },
+  "wall": {
+    "gap_behind_desk": 0.0
+  },
+  "whiteboard": {
+    "width": 1.2,
+    "height": 0.9,
+    "bottom_above_desk": 0.3,
+    "thickness": 0.02
+  },
+  "shelving_unit": {
+    "gap_to_desk": 0.11,
+    "height": 0.75,
+    "side": "left",
+    "width": 0.3,
+    "depth": 1.0
+  },
+  "on_shelving_unit": {
+    "lamp_height": 0.5,
+    "plant_height": 0.5,
+    "rocket_height": 0.75
+  },
+  "base_pose": {
+    "x": 0.15,
+    "y": 0.25,
+    "z": 0.0,
+    "yaw": 0.0
+  },
+  "_sources": {
+    "desk.width, desk.depth, desk.height": "Product listing (100 x 50 x 75 cm), given by Eddie 2026-12-06. Not tape-measured",
+    "desk.top_thickness": "Assumed. Not measured",
+    "wall.gap_behind_desk": "Eddie 2026-12-06: desk is essentially touching the wall. Not measured",
+    "base_pose": "PLACEHOLDER, agreed with Eddie 2026-12-06: on the desk by the left edge, facing right; arm not assembled or placed yet. x and y are guesses (0.15 m from the left edge, centred front to back). Replace with tape values once the base is fixed down",
+    "whiteboard.width, whiteboard.height": "Eddie 2026-12-06: 120 x 90 cm, centred over the desk. Assumed landscape (1.2 m wide)",
+    "whiteboard.bottom_above_desk": "Eddie 2026-12-06: about two iPhone 17 lengths (2 x 0.150 m). Not tape-measured",
+    "whiteboard.thickness": "Assumed. Eddie does not know it",
+    "shelving_unit.gap_to_desk, shelving_unit.height": "Eddie 2026-12-06: same height as the desk, three quarters of an iPhone 17 length away (0.75 x 0.150 m). Not tape-measured",
+    "shelving_unit.side, shelving_unit.width, shelving_unit.depth": "Eddie 2026-12-06: on the left of the desk, about 1 m x 30 cm, with the 30 cm edge along the wall (width is along the wall, depth is out from it). Not tape-measured. Assumed: back against the wall",
+    "on_shelving_unit": "Eddie 2026-12-06: lamp and plant about 50 cm tall, model rocket about 75 cm. Not tape-measured. Their positions on the unit and their widths are not known"
+  }
+}
