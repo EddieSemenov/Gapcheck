@@ -1,0 +1,136 @@
+# parol6-learn
+
+Lines marked TBD are placeholders, not working commands.
+
+## Purpose
+
+Learning stack for a PAROL6 6-DOF desktop arm with the MSG gripper and its gripper-mounted camera: MuJoCo
+simulation, an eval harness, perception, scripted and learned (VLA) policies compared side by side. Everything
+is developed and measured in sim. Hardware trials are run by Eddie only.
+
+First task family: 3D-printable tabletop tasks, starting with chess-piece pick and place. See PLAN.md.
+
+## Sources and what may be copied
+
+| Source | Where | Terms | Use |
+|---|---|---|---|
+| PAROL6 MuJoCo model, MSG gripper, `msg_camera` | `Source-Robotics/robot_descriptions` v2.19.1, `mujoco/parol6/` | CC BY 4.0 | Vendor into `assets/parol6/` with attribution |
+| Eddie's Reality Check policy | `EddieSemenov/cre-a-team-policy` | Eddie's own (its `rc_sdk/`, `scripts/`, `examples/` are the organisers') | Port `policy/kin.py`, camera geometry, act-loop structure |
+| Eddie's SmolVLA prep | `~/hackathons/aiengine-nov26` | Eddie's own | Port safety filter, adapter, fine-tune pipeline. Read-only |
+| CAP policy code | `ZidongChen25/CAP` (`policy13/`, `policy/`) | MIT | May adapt with attribution |
+| Organisers' engine, runner, SDK (`rc_engine`, `rc_runner`, `rc_sdk`) | inside CAP and DAVE | No licence stated | Design reference only. Re-implement, do not copy |
+| DAVE | `termvato/DAVE`, `termvato/dave-policy` | `dave-policy`: all rights reserved, and its licence names AI coding agents and use as reference data as forbidden. `DAVE`: no licence file, same team and overlapping code | Off limits. Do not open, copy from or model code on either repo |
+| botanical mews | `krishnanefx/reality-check-hack-2026` | All rights reserved, fingerprinted | Ideas only. Never copy code |
+
+When in doubt about a source, re-implement from the idea and say where the idea came from.
+
+## Layout (proposed, nothing exists yet)
+
+```
+assets/parol6/        vendored MJCF and meshes (unmodified), LICENSE, ATTRIBUTION
+assets/tasks/         task scenes and printable part models
+configs/              limits, tasks, seed banks, variation profiles
+src/parol6_learn/
+  sim/                Env protocol, MuJoCo envs, model checks, rendering, seeded variation
+  control/            safety filter, kinematics and IK, motion timing
+  eval/               episode runner, metrics, seed banks, failure labels
+  perception/         pose estimation from the gripper camera
+  policy/             Policy interface, scripted baseline, VLA wrappers, dataset recorder
+hardware/             code that talks to the real arm. Written here, never run or imported by anything else
+scripts/              thin CLI wrappers
+tests/                fast tests, no GPU, no rendering unless marked
+runs/                 results, checkpoints, datasets (git-ignored)
+```
+
+## Units and conventions
+
+- SI everywhere: metres, kilograms, seconds, newtons, newton-metres. Angles in radians, in code, configs and logs.
+  Convert degrees or motor steps only at an external boundary, in one named place.
+- Joint order and names follow the MJCF: `base_joint`, `shoulder_joint`, `elbow_joint`, `wrist_1_joint`,
+  `wrist_2_joint`, `wrist_3_joint`.
+- Sim joint ranges [rad]: base ±1.7, shoulder −0.98..1.0, elbow −1.3..2.0, wrist_1 ±2.0, wrist_2 ±2.1,
+  wrist_3 unlimited in the MJCF (±3.1 in the URDF).
+- The PAROL commander firmware uses different joint zeros and ranges than the MJCF. Sim code uses MJCF
+  conventions only. The mapping to firmware angles lives in `hardware/` and nowhere else.
+- Gripper: the MJCF actuator takes metres, 0 = open, −0.0525 = closed (52.5 mm travel per finger). Policies see
+  a normalised value in [0, 1], 0 = open, 1 = closed; the conversion is in one place.
+- Control runs at 20 Hz. An action is a joint delta for the six arm joints plus an absolute gripper target.
+  Deltas add to the commanded target, not to the measured joints. Policies return chunks of 1 to 16 actions.
+- Every policy sits behind `policy/base.py:Policy` and every environment behind `sim/env.py:Env`. The safety
+  filter (`control/safety.py`, limits in `configs/parol6_limits.json`) runs in the eval runner between the two.
+- Only policies that declare `privileged = True` see ground truth (`Observation.truth`).
+- Seed bank `dev` is for tuning. Never run, inspect or tune on `heldout` except to produce a reported number.
+- World frame: z up, origin at the arm base. Quaternions in MuJoCo order (w, x, y, z).
+- Camera: `msg_camera` on `msg_gripper_link`, 1280x720, 51.5 degrees vertical FOV. Uncalibrated against the
+  real camera. Images are HxWx3 uint8 RGB.
+- Pose error is reported in millimetres and degrees for reading. Stored values stay in metres and radians.
+- Model caveat: actuator gains, torque limits, link masses and inertias in the upstream model are estimates
+  inherited from PAR6, not measured on a PAROL6. Three things are changed in our layer (`sim/model.py`), never
+  in the vendored files: the missing base/shoulder contact exclusion, gravity feedforward on the arm, and a
+  force-limited gripper (5 N; the real MSG is rated 31 to 76 N, the shipped servo gives about 0.6 N on a pawn).
+- Joint velocity limits come from the PAROL commander and are provisional; the acceleration limit (2 rad/s^2)
+  is a placeholder. Both live in `configs/parol6_limits.json`.
+
+## Setup
+
+Python 3.12 (system), `uv`, venv in `.venv`.
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+```
+
+Run everything through `.venv/bin/python`. Never use system Python or a global install.
+
+Headless rendering: set `MUJOCO_GL=egl` for anything that renders.
+
+```bash
+export MUJOCO_GL=egl
+```
+
+This machine is WSL2 with an RTX 4080 (16 GB). EGL here is Mesa llvmpipe, i.e. software rendering on the CPU
+(measured in M0: about 45 ms per `msg_camera` frame at either 1280x720 or 640x360). It works; it is slow for
+large rendered datasets. Ask before switching backend.
+
+Always build the model through `parol6_learn.sim.model` (`load_spec`, `load_model`), never straight from the XML: it adds a
+contact exclusion between `base_link` and `shoulder_link` that the shipped file is missing (see
+`assets/parol6/VENDORED.md` and the M0 notes in PLAN.md).
+
+## Commands
+
+Working now:
+
+```bash
+.venv/bin/python -m pytest -q                                                                # fast tests, no rendering
+MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_model                # M0
+PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --policy scripted --bank dev --check # M1
+PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --bank dev --sweep 0,2,3,4,5,10      # pose-noise sweep
+```
+
+The package is not installed into the venv; run modules with `PYTHONPATH=src` (pytest sets it itself).
+
+Placeholders:
+
+```bash
+PYTHONPATH=src .venv/bin/python -m parol6_learn.perception.eval                              # TBD M2
+PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --policy <name> --bank heldout      # TBD M3
+PYTHONPATH=src .venv/bin/python -m parol6_learn.policy.record --policy scripted --episodes N # TBD M5
+PYTHONPATH=src .venv/bin/python -m parol6_learn.policy.train <TBD>                           # TBD M5
+```
+
+Use at least 10 episodes per task before comparing two configurations. Compare on the same seeds.
+
+## Hard rules
+
+1. Never open serial ports and never command the real arm. Code that talks to hardware may be written, under
+   `hardware/` only, but never run, never imported by sim, eval or test code, and never given a test that
+   opens a port. Hardware trials are Eddie's alone.
+2. Never read `~/parol6-sealed`. No listing, no grep, no find that descends into it, no reading files copied
+   out of it. Exclude it explicitly from any home-directory search. (It does not exist yet; the rule holds
+   from the moment it does.)
+3. Never `pip install` (or `uv pip install`, `uv add`, `apt`, `conda`) without asking first. This includes
+   model weights and paid cloud compute. Already approved: `mujoco`, `numpy`, `pytest` for M0.
+4. Never edit `~/hackathons`. It is read-only reference. Port code by rewriting it here; never run commands
+   there that write files.
+
+If a task seems to need one of these, stop and ask.

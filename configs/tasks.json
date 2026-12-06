@@ -1,0 +1,7 @@
+{
+  "_comment": "Placeholder placement tasks for development. Not held-out tasks. min_clear_squares: no distractor within this many squares (Chebyshev) of the start or target square.",
+  "tasks": [
+    {"name": "pawn_move", "distractors": 0},
+    {"name": "pawn_move_clutter", "distractors": 3, "min_clear_squares": 2}
+  ]
+}

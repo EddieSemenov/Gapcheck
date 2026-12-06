@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "name": "Source Robotics PAROL6",
+  "manufacturer": "Source Robotics",
+  "category": "arm",
+  "license": "CC-BY-4.0",
+  "sourceUrl": "https://github.com/Source-Robotics/robot_descriptions",
+  "sourceRevision": "PAROL6 included export; see source/parol6/model.json in the authoring repository",
+  "packageVersion": "2.19.1",
+  "entry": "scene_msg.xml",
+  "dof": 6,
+  "tcpSites": [
+    "tcp"
+  ],
+  "endEffectorBodies": [
+    "msg_gripper_link"
+  ],
+  "armActuators": [
+    "base_actuator",
+    "shoulder_actuator",
+    "elbow_actuator",
+    "wrist_1_actuator",
+    "wrist_2_actuator",
+    "wrist_3_actuator"
+  ],
+  "gripperActuators": [
+    "gripper_actuator"
+  ],
+  "variants": [
+    {
+      "id": "flange",
+      "label": "Flange only",
+      "entry": "scene_flange.xml",
+      "endEffectorBodies": [
+        "flange_link"
+      ],
+      "gripperActuators": [],
+      "preview": "previews/parol6_flange.png"
+    },
+    {
+      "id": "msg",
+      "label": "MSG - Solid jaws",
+      "entry": "scene_msg.xml",
+      "endEffectorBodies": [
+        "msg_gripper_link"
+      ],
+      "gripperActuators": [
+        "gripper_actuator"
+      ],
+      "preview": "previews/parol6_msg.png"
+    },
+    {
+      "id": "msg-tpu-glue",
+      "label": "MSG - Soft TPU jaws",
+      "entry": "scene_msg_tpu_glue.xml",
+      "endEffectorBodies": [
+        "msg_gripper_link"
+      ],
+      "gripperActuators": [
+        "gripper_actuator"
+      ],
+      "preview": "previews/parol6_msg_tpu_glue.png"
+    },
+    {
+      "id": "ssg48",
+      "label": "SSG48 - Solid jaws",
+      "entry": "scene_ssg48.xml",
+      "endEffectorBodies": [
+        "ssg48_gripper_link"
+      ],
+      "gripperActuators": [
+        "gripper_actuator"
+      ],
+      "preview": "previews/parol6_ssg48.png"
+    },
+    {
+      "id": "ssg48-stock",
+      "label": "SSG48 - Fin-ray jaws",
+      "entry": "scene_ssg48_stock.xml",
+      "endEffectorBodies": [
+        "ssg48_gripper_link"
+      ],
+      "gripperActuators": [
+        "gripper_actuator"
+      ],
+      "preview": "previews/parol6_ssg48_stock.png"
+    },
+    {
+      "id": "pneumatic",
+      "label": "Pneumatic gripper",
+      "entry": "scene_pneumatic.xml",
+      "endEffectorBodies": [
+        "pneumatic_gripper_link"
+      ],
+      "gripperActuators": [
+        "gripper_actuator"
+      ],
+      "preview": "previews/parol6_pneumatic.png"
+    }
+  ],
+  "preview": "previews/parol6_msg.png"
+}
