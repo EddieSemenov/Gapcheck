@@ -35,6 +35,7 @@ SETTLE_SECONDS = 5.0
 KEYFRAMES = ("home", "parked")
 DIST_MAX = 2.0  # m; distances beyond this are not resolved
 TOL = 1e-6
+SCAN_SIZE_TOL, SCAN_HEIGHT_TOL = 0.03, 0.010  # m, for scenes written by scene/scan2sim.py
 
 
 def build(scene: str) -> tuple[mujoco.MjModel, dict, list[str]]:
@@ -47,8 +48,10 @@ def build(scene: str) -> tuple[mujoco.MjModel, dict, list[str]]:
     return model, info, [str(w.message) for w in caught]
 
 
-def env_geoms(model: mujoco.MjModel) -> list[int]:
-    return [g for g in range(model.ngeom) if model.geom(g).name.startswith(PREFIX)]
+def env_geoms(model: mujoco.MjModel, *, colliding: bool = False) -> list[int]:
+    """Scene geoms; with colliding=True only those that take part in contacts (not visual-only meshes)."""
+    return [g for g in range(model.ngeom) if model.geom(g).name.startswith(PREFIX)
+            and (not colliding or model.geom_contype[g] or model.geom_conaffinity[g])]
 
 
 def arm_geoms(model: mujoco.MjModel) -> list[int]:
@@ -65,6 +68,8 @@ def check_load(scene: str, model: mujoco.MjModel, info: dict, compile_warnings: 
         problems.append(f"env geoms in the model {found} do not match the scene file")
     room = json.loads(ROOM_FILE.read_text())
     desk = room["desk"]
+    # A tape scene must repeat room.json exactly; a scanned one is a measurement of it.
+    size_tol, height_tol = (SCAN_SIZE_TOL, SCAN_HEIGHT_TOL) if sc.source == "scan" else (TOL, TOL)
     top = next((g for g in sc.geoms if g.name == "desk_top"), None)
     if top is None:
         problems.append("no geom named desk_top")
@@ -74,10 +79,10 @@ def check_load(scene: str, model: mujoco.MjModel, info: dict, compile_warnings: 
         else:
             if abs(top.pos[2] + top.size[2]) > TOL:
                 problems.append(f"desk top surface is at z = {top.pos[2] + top.size[2]:.4f} in the room frame, not 0")
-            if abs(2 * top.size[0] - desk["width"]) > TOL or abs(2 * top.size[1] - desk["depth"]) > TOL:
+            if abs(2 * top.size[0] - desk["width"]) > size_tol or abs(2 * top.size[1] - desk["depth"]) > size_tol:
                 problems.append(f"desk_top is {2 * top.size[0]:.3f} x {2 * top.size[1]:.3f} m; room.json says "
                                 f"{desk['width']} x {desk['depth']}")
-    if sc.floor_z is None or abs(sc.floor_z + desk["height"]) > TOL:
+    if sc.floor_z is None or abs(sc.floor_z + desk["height"]) > height_tol:
         problems.append(f"floor_z is {sc.floor_z}; room.json desk height is {desk['height']}")
     base = load_base_pose()
     return {"problems": problems, "env_geoms": found, "base_pose": [base.x, base.y, base.z, base.yaw],
@@ -105,7 +110,7 @@ def min_distance(model: mujoco.MjModel, data: mujoco.MjData, arm: list[int], env
 
 def check_clearance(model: mujoco.MjModel) -> dict:
     problems, out = [], {}
-    arm, env = arm_geoms(model), env_geoms(model)
+    arm, env = arm_geoms(model), env_geoms(model, colliding=True)
     arm_set, env_set = set(arm), set(env)
     steps = int(round(SETTLE_SECONDS / model.opt.timestep))
     for key in KEYFRAMES:

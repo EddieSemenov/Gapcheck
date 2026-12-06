@@ -192,7 +192,25 @@ Result: `MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check
   - The M1 scripted baseline with the scene still scores within its dev-bank interval (same seeds).
   - Renders one `msg_camera` frame and one overview frame to `runs/s1/`.
 
-### S2: scan to scene
+### S2: scan to scene (converter written 2026-12-06; not yet run on a real scan)
+
+Status: `scene/scan2sim.py` and its test on a synthetic room pass. The runnable check below has only been run
+on that synthetic mesh, where it passes; it still needs a scan of the real desk.
+
+- Synthetic room (floor, desk, wall, a cabinet top at desk height 11 cm away, two boxes; 1 mm noise, turned,
+  tilted 0.4 degrees, y-up or z-up): desk height within 1 mm, desk size within 2 mm, wall yaw within 0.1
+  degrees, the box near the arm becomes hulls and the one 0.75 m away is dropped.
+- The tape values in `room.json` are used to recognise the desk (height within 10 cm, size within 15 cm) and
+  to place the arm base; the fitted values are then compared with them.
+- "Desk edge yaw" is measured as the angle between the desk's back edge and the wall behind it; the tape value
+  is 0 (desk against the wall) unless `room.json` gives `wall.yaw_to_desk`.
+- Deviations from the plan below: the decimation is vertex clustering written here (no extra package);
+  clutter is cut at 5 cm below the desk top, so desk legs and the floor are not collision geometry; any large
+  vertical surface becomes a thin box, not only room walls; collision geoms are hidden in renders and the
+  scan mesh is shown instead; the scene format gained mesh geoms.
+- Not handled: an arm standing on the desk in the scan (use `--exclude-radius` or scan without it); a desk
+  whose floor is not in the scan (the height check then fails); scan colour (S4).
+
 - Input: a mesh exported from a phone LiDAR scan app (try Scaniverse and Polycam on the desk, and keep whichever measures the desk height closer to tape).
 - `scene/scan2sim.py`: load the mesh, reject it if it isn't in metres, gravity-align with a RANSAC floor or desk plane, fit the desk top and walls as boxes, decompose clutter within 0.6 m of the base into CoACD hulls (capped count), drop the rest, and write the same format as `desk_v0`. Keep a decimated visual mesh with no contacts (`contype=0`).
 - Runnable check: `PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.scan2sim <mesh> --check`
