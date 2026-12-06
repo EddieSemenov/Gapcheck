@@ -162,3 +162,90 @@ Runnable check: `.venv/bin/python -m parol6_learn.eval.run --policy <each> --ban
 Open
 - The larger models will not fine-tune on a 16 GB card. They need rented GPUs, which is a cost decision for
   Eddie per model.
+
+## S: scene track, my desk in sim
+
+A side track to M2–M4, not a replacement. It turns a phone scan of my desk into geometry the existing env can load, so that (a) the planner and safety filter know about real obstacles and (b) camera frames in sim show my real desk instead of an empty table. It doesn't touch the robot model, IK, eval runner or policies.
+
+Why it matters for the main line: M1 notes that arm-to-scene collisions in transit aren't checked and the safety filter is joint-space only, and M4's camera check needs a sim scene that looks like the real one.
+
+Conventions: as in CLAUDE.md. The scene is stored in its own room frame, and `sim/scene.py` transforms it into the world frame (origin at the arm base) using the measured base pose. Scene geometry is added through `MjSpec` in our layer, the same way `sim/model.py` patches the vendored model. The vendored files stay unchanged.
+
+Approvals needed before S2 (hard rule 3): `trimesh` (mesh loading and plane fitting) and `coacd` (convex decomposition). Nothing else.
+
+### S1: desk scene from tape measurements (done 2026-12-06, on placeholder measurements)
+
+Result: `MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_scene desk_v0` passes.
+
+- Scripted baseline on the dev bank: 20/20 with the desk scene and 20/20 without, same median error and time.
+- Nearest arm-to-scene distance: 61 mm at `home`, 45 mm at `parked` (both to the desk top).
+- Nothing is tape-measured yet. Desk size is from the product listing; the arm base pose, the positions and
+  widths of the lamp, plant and rocket, and the whiteboard thickness are placeholders, each marked in
+  `configs/room.json`. Loose desk items and the second desk are not in the scene.
+- Deviations from the plan below: with a scene the floor plane drops to the real floor, so the desk top is the
+  support surface; unused pawns wait on that floor under the arm base; the check renders at 640x360.
+
+- `assets/scenes/desk_v0/`: desk top, wall behind, monitor, shelf and anything within 0.5 m of the base, as boxes and cylinders measured with a tape. `configs/room.json`: dimensions, the arm base pose on the desk, and the source of each value.
+- `sim/scene.py`: `add_scene(spec, scene_dir, base_pose)` adds static geoms named `env_*`. `ChessEnv` takes an optional scene. Default behaviour, and every existing test, stays unchanged.
+- Runnable check: `PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_scene desk_v0`
+  - Loads with no warnings. No contact between the arm and `env_*` geoms at `home`, `parked` and over a 5 s settle.
+  - The M1 scripted baseline with the scene still scores within its dev-bank interval (same seeds).
+  - Renders one `msg_camera` frame and one overview frame to `runs/s1/`.
+
+### S2: scan to scene (converter written 2026-12-06; not yet run on a real scan)
+
+Status: `scene/scan2sim.py` and its test on a synthetic room pass. The runnable check below has only been run
+on that synthetic mesh, where it passes; it still needs a scan of the real desk.
+
+- Synthetic room (floor, desk, wall, a cabinet top at desk height 11 cm away, two boxes; 1 mm noise, turned,
+  tilted 0.4 degrees, y-up or z-up): desk height within 1 mm, desk size within 2 mm, wall yaw within 0.1
+  degrees, the box near the arm becomes hulls and the one 0.75 m away is dropped.
+- The tape values in `room.json` are used to recognise the desk (height within 10 cm, size within 15 cm) and
+  to place the arm base; the fitted values are then compared with them.
+- "Desk edge yaw" is measured as the angle between the desk's back edge and the wall behind it; the tape value
+  is 0 (desk against the wall) unless `room.json` gives `wall.yaw_to_desk`.
+- Deviations from the plan below: the decimation is vertex clustering written here (no extra package);
+  clutter is cut at 5 cm below the desk top, so desk legs and the floor are not collision geometry; any large
+  vertical surface becomes a thin box, not only room walls; collision geoms are hidden in renders and the
+  scan mesh is shown instead; the scene format gained mesh geoms.
+- Not handled: an arm standing on the desk in the scan (use `--exclude-radius` or scan without it); a desk
+  whose floor is not in the scan (the height check then fails); scan colour (S4).
+
+- Input: a mesh exported from a phone LiDAR scan app (try Scaniverse and Polycam on the desk, and keep whichever measures the desk height closer to tape).
+- `scene/scan2sim.py`: load the mesh, reject it if it isn't in metres, gravity-align with a RANSAC floor or desk plane, fit the desk top and walls as boxes, decompose clutter within 0.6 m of the base into CoACD hulls (capped count), drop the rest, and write the same format as `desk_v0`. Keep a decimated visual mesh with no contacts (`contype=0`).
+- Runnable check: `PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.scan2sim <mesh> --check`
+  - Desk height within 10 mm and desk edge yaw within 2° of the tape values in `room.json`.
+  - Fewer than 150 collision geoms. Passes the S1 checks.
+  - A unit test on a synthetic mesh with known planes (no scan file in the test suite).
+
+### S3: keep-out in the safety layer (done 2026-12-06, on the placeholder desk scene)
+
+Result: `PYTHONPATH=src .venv/bin/python -m parol6_learn.control.check_keepout` passes.
+
+- 10,000 random-target commands through the filter: none breaches the keep-out (it braked on 5,415 steps); the
+  same targets without it breach on 3,183. Stepped in the simulator: no arm-to-scene contact in 10,000 steps.
+- Scripted baseline in the desk scene, dev bank: 20/20 with the keep-out off and on, 0 clipped steps and 0
+  keep-out stops either way. Nothing in `desk_v0` is in the baseline's way, so the planner's detour is only
+  exercised by unit tests (a post between two squares).
+- Settings: 20 mm minimum distance, 5 mm to the desk top, TCP kept over the desk and 10 to 600 mm above it.
+  Starting values, not tuned. Off by default.
+- How it works: a command is accepted only if it and the whole braking path from it are clear; otherwise the
+  filter brakes from its previous state. Poses are checked once per control step, on convex hulls of the arm
+  meshes. Loose pawns and the board are not part of the check.
+- Deviations from the plan below: the check lives in `control/keepout.py` and is called from
+  `control/safety.py`; the workspace box is derived from the scene's `desk_top` rather than given in world
+  coordinates; the runner takes an optional filter so runs with and without can be compared.
+
+- Extend `control/safety.py` with an optional Cartesian check: a workspace box above the desk, plus a minimum distance between the arm's collision geoms and `env_*` geoms (MuJoCo distance queries), checked on the commanded target before it's sent. Configured in `configs/parol6_limits.json`, off by default.
+- The scripted planner rejects or replans transit paths that breach the margin.
+- Runnable check: property test where random joint targets never produce an `env_*` contact with the check on; the eval run reports clipped steps with and without it.
+
+### S4: camera realism for M2
+- Apply a scan texture (or photos) to the desk scene. Optionally randomise background clutter from the scanned objects in the variation profile.
+- Runnable check: the M2 estimator evaluated on the plain table and on the desk scene, same seeds. Report the gap.
+
+### S5: real-to-sim camera check (feeds M4)
+- Once a real gripper-camera photo exists at a known joint pose, overlay it on the sim render of the scanned scene. Report the reprojection error of a few desk corners in pixels.
+- Eddie takes the photo. Nothing here touches the arm.
+
+Later, not now: Gaussian splat visuals, and a Morpheus scene importer (small, since the format is fixed).

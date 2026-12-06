@@ -17,7 +17,7 @@ import numpy as np
 
 from parol6_learn.control import motion
 from parol6_learn.control.kinematics import DOWN, Kinematics
-from parol6_learn.control.safety import Limits
+from parol6_learn.control.safety import Limits, keepout_from_config
 from parol6_learn.policy.base import Policy
 from parol6_learn.policy.estimator import Estimator, OracleEstimator, SceneEstimate
 from parol6_learn.sim.chess import (
@@ -38,6 +38,7 @@ G_HELD_MAX = 1.0 - (PAWN_RADIUS * 0.5) / FINGER_TRAVEL  # closed further than th
 SETTLE_STEPS = 6  # control steps to wait after the gripper stops, and before a look
 LINE_SPEED = 0.08  # m/s, vertical moves near the board
 CARRY_SCALE = 0.5  # fraction of the joint speed and acceleration limits used while holding a pawn
+DETOUR_RISE = (0.08, 0.16)  # m; extra TCP heights tried when a transit move would breach the keep-out
 
 _SQUARES = re.compile(r"\bfrom\s+([a-f][1-6])\s+to\s+([a-f][1-6])\b", re.IGNORECASE)
 
@@ -58,23 +59,28 @@ def parse_instruction(text: str) -> tuple[tuple[int, int], tuple[int, int]]:
 class ScriptedPolicy(Policy):
     name = "scripted"
 
-    def __init__(self, estimator: Estimator | None = None, seed: int = 0):
+    def __init__(self, estimator: Estimator | None = None, seed: int = 0, keepout="config"):
+        """keepout: a control.keepout.Keepout the planner checks every move against (the static scene is a known
+        map, not privileged state); None for no check; "config" for whatever configs/parol6_limits.json says."""
         self.estimator = estimator or OracleEstimator()
         self.privileged = bool(getattr(self.estimator, "privileged", False))
         self.seed = seed
+        self.keepout = keepout
 
     def load(self) -> None:
         self.kin = Kinematics()
         lim = Limits.parol6()
         self.vel, self.acc = lim.vel_max[:6], lim.acc_max[:6]
         self.gvel, self.gacc = lim.vel_max[6:], lim.acc_max[6:]
+        if isinstance(self.keepout, str):
+            self.keepout = keepout_from_config()
 
     def reset(self, seed: int | None = None) -> None:
         self.estimator.reset(self.seed if seed is None else seed)
         self._script: Generator[Segment, Observation, None] | None = None
         self._queue: Segment = []
         self._finished = False
-        self._report = {"attempts": 0, "failure": None, "grasp_checks_failed": 0, "finished": False}
+        self._report = {"attempts": 0, "failure": None, "grasp_checks_failed": 0, "finished": False, "detours": 0}
 
     def report(self) -> dict:
         return dict(self._report)
@@ -103,16 +109,53 @@ class ScriptedPolicy(Policy):
         return actions
 
     # -- segment builders ------------------------------------------------------------------------------
+    def _breach(self, seg: Segment) -> str | None:
+        """The first keep-out breach along a segment, or None (also None when no keep-out is set)."""
+        if self.keepout is not None:
+            for q, grip in seg:
+                why = self.keepout.breach(np.append(q, grip))
+                if why is not None:
+                    return why
+        return None
+
     def _joint(self, q_from: np.ndarray, q_to: np.ndarray, grip: float, scale: float = 1.0) -> Segment:
-        """Joint-space move; scale < 1 slows it down (used while carrying a pawn)."""
-        return [(q, grip) for q in motion.joint_move(q_from, q_to, scale * self.vel, scale * self.acc, DT)]
+        """Joint-space transit; scale < 1 slows it down (used while carrying a pawn).
+
+        If the direct move would breach the keep-out, detour: straight up, across at height, straight down.
+        Gives up with a PlanFailure when no detour is clear either."""
+        def direct(a, b):
+            return [(q, grip) for q in motion.joint_move(a, b, scale * self.vel, scale * self.acc, DT)]
+
+        seg = direct(q_from, q_to)
+        why = self._breach(seg)
+        if why is None:
+            return seg
+        p_from, p_to = self.kin.tcp(q_from)[0], self.kin.tcp(q_to)[0]
+        for rise in DETOUR_RISE:
+            z = max(p_from[2], p_to[2]) + rise
+            try:
+                up = self._line(q_from, np.array([p_from[0], p_from[1], z]), grip)
+                q_high = self._above(up[-1][0], p_to[:2], z)
+                across = direct(up[-1][0], q_high)
+                down = self._line(q_high, p_to, grip)
+            except PlanFailure:
+                continue
+            detour = up + across + down + direct(down[-1][0], q_to)
+            if self._breach(detour) is None:
+                self._report["detours"] += 1
+                return detour
+        raise PlanFailure(f"plan: no transit path clear of the scene ({why})")
 
     def _line(self, q_from: np.ndarray, pos: np.ndarray, grip: float) -> Segment:
         try:
             path = motion.line_move(self.kin, q_from, pos, self.vel, self.acc, DT, axis_target=DOWN, speed=LINE_SPEED)
         except motion.LineError as e:
             raise PlanFailure(f"ik: {e}") from e
-        return [(q, grip) for q in path]
+        seg = [(q, grip) for q in path]
+        why = self._breach(seg)
+        if why is not None:
+            raise PlanFailure(f"plan: straight move would breach the keep-out ({why})")
+        return seg
 
     def _grip(self, q: np.ndarray, g_from: float, g_to: float) -> Segment:
         ramp = motion.joint_move(np.array([g_from]), np.array([g_to]), self.gvel, self.gacc, DT)

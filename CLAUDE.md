@@ -29,11 +29,13 @@ When in doubt about a source, re-implement from the idea and say where the idea 
 ```
 assets/parol6/        vendored MJCF and meshes (unmodified), LICENSE, ATTRIBUTION
 assets/tasks/         task scenes and printable part models
+assets/scenes/        static surroundings (desk, walls) in a room frame; base pose and tape values in configs/room.json
 configs/              limits, tasks, seed banks, variation profiles
 src/parol6_learn/
   sim/                Env protocol, MuJoCo envs, model checks, rendering, seeded variation
   control/            safety filter, kinematics and IK, motion timing
   eval/               episode runner, metrics, seed banks, failure labels
+  scene/              phone scan to scene converter
   perception/         pose estimation from the gripper camera
   policy/             Policy interface, scripted baseline, VLA wrappers, dataset recorder
 hardware/             code that talks to the real arm. Written here, never run or imported by anything else
@@ -58,6 +60,9 @@ runs/                 results, checkpoints, datasets (git-ignored)
   Deltas add to the commanded target, not to the measured joints. Policies return chunks of 1 to 16 actions.
 - Every policy sits behind `policy/base.py:Policy` and every environment behind `sim/env.py:Env`. The safety
   filter (`control/safety.py`, limits in `configs/parol6_limits.json`) runs in the eval runner between the two.
+- The safety filter has an optional Cartesian keep-out against the static scene (`control/keepout.py`, settings
+  under `keepout` in `configs/parol6_limits.json`). It is off by default; the scripted planner uses the same
+  check when it is on.
 - Only policies that declare `privileged = True` see ground truth (`Observation.truth`).
 - Seed bank `dev` is for tuning. Never run, inspect or tune on `heldout` except to produce a reported number.
 - World frame: z up, origin at the arm base. Quaternions in MuJoCo order (w, x, y, z).
@@ -105,6 +110,9 @@ Working now:
 MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_model                # M0
 PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --policy scripted --bank dev --check # M1
 PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --bank dev --sweep 0,2,3,4,5,10      # pose-noise sweep
+MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_scene desk_v0        # S1
+PYTHONPATH=src .venv/bin/python -m parol6_learn.control.check_keepout                        # S3
+PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.scan2sim <mesh> --name desk_scan --check # S2, needs a scan
 ```
 
 The package is not installed into the venv; run modules with `PYTHONPATH=src` (pytest sets it itself).
@@ -129,7 +137,7 @@ Use at least 10 episodes per task before comparing two configurations. Compare o
    out of it. Exclude it explicitly from any home-directory search. (It does not exist yet; the rule holds
    from the moment it does.)
 3. Never `pip install` (or `uv pip install`, `uv add`, `apt`, `conda`) without asking first. This includes
-   model weights and paid cloud compute. Already approved: `mujoco`, `numpy`, `pytest` for M0.
+   model weights and paid cloud compute. Already approved: `mujoco`, `numpy`, `pytest` for M0; `trimesh`, `coacd` for S2 (2026-12-06).
 4. Never edit `~/hackathons`. It is read-only reference. Port code by rewriting it here; never run commands
    there that write files.
 

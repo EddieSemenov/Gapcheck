@@ -4,12 +4,21 @@
     "position": "MJCF joint ranges (Source Robotics robot_descriptions v2.19.1); wrist_3 is unlimited in the MJCF, so the URDF value +-3.1 is used",
     "velocity": "PAROL commander Joint_max_speed [6500, 18000, 20000, 22000, 22000, 22000] steps/s converted with 200 steps/rev, 32 microsteps and the commander's reduction ratios. Provisional: not confirmed on Eddie's arm",
     "acceleration": "No source. Conservative starting value agreed on 2026-12-02",
-    "gripper": "Assumed: full stroke in about 1 s"
+    "gripper": "Assumed: full stroke in about 1 s",
+    "keepout": "Starting values chosen 2026-12-06, not tuned on hardware"
   },
   "position_min": [-1.7, -0.98, -1.3, -2.0, -2.1, -3.1],
   "position_max": [1.7, 1.0, 2.0, 2.0, 2.1, 3.1],
   "velocity_max": [0.997, 0.884, 1.085, 5.4, 5.4, 2.16],
   "acceleration_max": [2.0, 2.0, 2.0, 2.0, 2.0, 2.0],
   "gripper_velocity_max": 2.0,
-  "gripper_acceleration_max": 20.0
+  "gripper_acceleration_max": 20.0,
+  "keepout": {
+    "_comment": "Cartesian keep-out for control/safety.py and the scripted planner (see control/keepout.py). Off by default. Metres. min_distance: smallest allowed gap between the moving arm and any scene geom; min_distance_by_geom overrides it per scene geom (the fingertips work about 15 mm above the desk top). workspace: the TCP must stay over the named box, between z_min and z_max above its top surface and edge_margin inside its edges.",
+    "enabled": false,
+    "scene": "desk_v0",
+    "min_distance": 0.02,
+    "min_distance_by_geom": {"desk_top": 0.005},
+    "workspace": {"over": "desk_top", "z_min": 0.01, "z_max": 0.6, "edge_margin": 0.0}
+  }
 }

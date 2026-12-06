@@ -3,6 +3,12 @@
 Ported from Eddie's Reality Check prep (aiengine-nov26/safety.py). The algorithm is unchanged; the UR12e limits
 are replaced by PAROL6 limits read from configs/parol6_limits.json.
 
+Added here (not in the original): an optional Cartesian keep-out (control/keepout.py). With one set, a command
+is accepted only if it, and every pose the arm would pass through while braking from it at the acceleration
+limit, is clear of the scene. Otherwise the filter brakes from its previous state instead, whose braking path
+was checked when that state was accepted. Poses are checked once per control step, so an obstacle thinner than
+one step of travel plus the minimum distance could be skipped; keep the minimum distance above that.
+
 Commands are 7-D: 6 joint positions [rad] then the gripper, normalised (0 = open, 1 = closed).
 """
 
@@ -11,10 +17,23 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
+if TYPE_CHECKING:
+    from parol6_learn.control.keepout import Keepout
+
 LIMITS_FILE = Path(__file__).resolve().parents[3] / "configs" / "parol6_limits.json"
+
+
+def keepout_from_config(path: Path = LIMITS_FILE) -> "Keepout | None":
+    """The keep-out in the limits file, or None when it is absent or disabled (the default)."""
+    c = json.loads(Path(path).read_text()).get("keepout")
+    if not c or not c.get("enabled"):
+        return None
+    from parol6_learn.control.keepout import Keepout  # only needed, and only imports MuJoCo, when enabled
+    return Keepout.from_config(path)
 
 
 @dataclass
@@ -41,8 +60,16 @@ class SafetyFilter:
 
     dt: float
     limits: Limits = field(default_factory=Limits.parol6)
+    # "config": whatever configs/parol6_limits.json says (off by default). None: no Cartesian check.
+    keepout: "Keepout | None | Literal['config']" = "config"
+    keepout_stops: int = field(default=0, init=False)  # steps on which the keep-out made the filter brake
+    last_breach: str | None = field(default=None, init=False)
     _pos: np.ndarray | None = field(default=None, init=False)
     _vel: np.ndarray | None = field(default=None, init=False)
+
+    def __post_init__(self) -> None:
+        if isinstance(self.keepout, str):
+            self.keepout = keepout_from_config()
 
     def reset(self, current_pos: np.ndarray) -> None:
         """Start from the current command, at rest."""
@@ -76,10 +103,31 @@ class SafetyFilter:
         v = np.clip(v, self._vel - a * dt, self._vel + a * dt)
         pos = np.clip(self._pos + v * dt, lim.pos_min, lim.pos_max)
 
+        if self.keepout is not None:
+            breach = self._braking_breach(pos, (pos - self._pos) / dt)
+            if breach is not None:
+                self.keepout_stops += 1
+                self.last_breach = breach
+                pos = np.clip(self._pos + self._brake(self._vel) * dt, lim.pos_min, lim.pos_max)
+
         self._vel = (pos - self._pos) / self.dt
         self._pos = pos
         modified = not np.allclose(pos, target, atol=1e-9)
         return pos.copy(), modified
+
+
+    def _brake(self, v: np.ndarray) -> np.ndarray:
+        """One step of slowing every joint toward rest at the acceleration limit."""
+        return np.sign(v) * np.maximum(np.abs(v) - self.limits.acc_max * self.dt, 0.0)
+
+    def _braking_breach(self, pos: np.ndarray, vel: np.ndarray) -> str | None:
+        """The first keep-out breach at `pos` or on the way to rest from it, or None."""
+        while True:
+            breach = self.keepout.breach(pos)
+            if breach is not None or not vel.any():
+                return breach
+            vel = self._brake(vel)
+            pos = np.clip(pos + vel * self.dt, self.limits.pos_min, self.limits.pos_max)
 
 
 def filter_trajectory(targets: np.ndarray, start: np.ndarray, dt: float,

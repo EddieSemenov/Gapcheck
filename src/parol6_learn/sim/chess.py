@@ -27,6 +27,7 @@ from parol6_learn.sim.env import DT, Action, Observation, StepResult, Task
 from parol6_learn.sim.model import (
     ARM_ACTUATORS, ARM_JOINTS, CAMERA, DEFAULT_GRIP_FORCE, FINGER_JOINTS, FINGER_TRAVEL, GRIPPER_ACTUATOR, REPO, TCP_SITE, load_spec,
 )
+from parol6_learn.sim.scene import BasePose, add_scene
 
 N_SQUARES = 6
 SQUARE = 0.028
@@ -86,8 +87,14 @@ def square_centre(file: int, rank: int, board_xy: np.ndarray, board_yaw: float) 
     return np.asarray(board_xy) + np.array([c * local[0] - s * local[1], s * local[0] + c * local[1]])
 
 
-def build_spec() -> mujoco.MjSpec:
+def build_spec(scene: str | Path | None = None, base_pose: BasePose | None = None) -> mujoco.MjSpec:
+    """The robot, board and pawns. With a scene (see sim/scene.py), also its static env_* geoms; then the floor
+    drops to the real floor and unused pawns wait there, under the arm base, instead of beside the board."""
     spec = load_spec(gravity_feedforward=True, grip_force=DEFAULT_GRIP_FORCE)
+    park_z = 0.0
+    if scene is not None:
+        floor_z = add_scene(spec, scene, base_pose)["floor_z"]
+        park_z = floor_z if floor_z is not None else 0.0
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     spec.option.impratio = 10.0
 
@@ -106,7 +113,9 @@ def build_spec() -> mujoco.MjSpec:
                      BOARD_THICKNESS + 0.0002],
                 rgba=[0.2, 0.35, 0.25, 1] if dark else [0.9, 0.88, 0.8, 1], contype=0, conaffinity=0)
     for i in range(N_PAWNS):
-        pawn = spec.worldbody.add_body(name=f"pawn_{i}", pos=[-0.3, -0.15 + 0.1 * i, PAWN_HEIGHT / 2])
+        park = [-0.3, -0.15 + 0.1 * i, PAWN_HEIGHT / 2] if scene is None else \
+            [0.0, -0.15 + 0.1 * i, park_z + PAWN_HEIGHT / 2]
+        pawn = spec.worldbody.add_body(name=f"pawn_{i}", pos=park)
         pawn.add_freejoint(name=f"pawn_{i}_joint")
         pawn.add_geom(name=f"pawn_{i}_geom", type=mujoco.mjtGeom.mjGEOM_CYLINDER,
                       size=[PAWN_RADIUS, PAWN_HEIGHT / 2, 0], mass=PAWN_MASS, condim=4,
@@ -117,8 +126,12 @@ def build_spec() -> mujoco.MjSpec:
 class ChessEnv:
     """Implements the Env protocol in sim/env.py."""
 
-    def __init__(self, *, render: bool = False, image_size: tuple[int, int] = (360, 640)):
-        self.model = build_spec().compile()
+    def __init__(self, *, render: bool = False, image_size: tuple[int, int] = (360, 640),
+                 scene: str | Path | None = None, base_pose: BasePose | None = None):
+        """scene: a name under assets/scenes/ or a scene directory; None (default) is the bare table.
+        base_pose: the arm base in the scene's room frame; None reads configs/room.json."""
+        self.scene = scene
+        self.model = build_spec(scene, base_pose).compile()
         self.data = mujoco.MjData(self.model)
         m = self.model
         self.substeps = int(round(DT / m.opt.timestep))

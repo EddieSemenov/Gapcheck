@@ -1,0 +1,150 @@
+{
+  "_comment": "Static scene in the room frame of configs/room.json. Metres and radians. Sizes follow MuJoCo: box = half-extents [x, y, z], cylinder = [radius, half-height]. pos is the geom centre, yaw is about z. floor_z is the height of the real floor. Not yet included because nothing is measured: loose items on the desk, the second desk to the right.",
+  "floor_z": -0.75,
+  "geoms": [
+    {
+      "name": "desk_top",
+      "type": "box",
+      "size": [
+        0.5,
+        0.25,
+        0.0075
+      ],
+      "pos": [
+        0.5,
+        0.25,
+        -0.0075
+      ],
+      "rgba": [
+        0.42,
+        0.29,
+        0.19,
+        1.0
+      ],
+      "source": "room.json desk (product listing); thickness assumed"
+    },
+    {
+      "name": "wall_back",
+      "type": "box",
+      "size": [
+        1.0,
+        0.01,
+        1.0
+      ],
+      "pos": [
+        0.5,
+        0.51,
+        0.25
+      ],
+      "rgba": [
+        0.88,
+        0.87,
+        0.84,
+        1.0
+      ],
+      "source": "room.json wall: touching the desk's back edge. Extent (2 m wide, floor to 1.25 m above the desk) is arbitrary"
+    },
+    {
+      "name": "whiteboard",
+      "type": "box",
+      "size": [
+        0.6,
+        0.01,
+        0.45
+      ],
+      "pos": [
+        0.5,
+        0.49,
+        0.75
+      ],
+      "rgba": [
+        0.97,
+        0.97,
+        0.97,
+        1.0
+      ],
+      "source": "room.json whiteboard: 120 x 90 cm, centred over the desk, bottom edge 0.30 m above it. Thickness and landscape orientation are assumed"
+    },
+    {
+      "name": "shelving_unit",
+      "type": "box",
+      "size": [
+        0.15,
+        0.5,
+        0.375
+      ],
+      "pos": [
+        -0.26,
+        0.0,
+        -0.375
+      ],
+      "rgba": [
+        0.2,
+        0.2,
+        0.2,
+        1.0
+      ],
+      "source": "room.json shelving_unit: on the left, 0.3 m along the wall x 1.0 m out from it, desk height, 0.11 m from the desk. Assumed to stand against the wall"
+    },
+    {
+      "name": "lamp",
+      "type": "cylinder",
+      "size": [
+        0.08,
+        0.25
+      ],
+      "pos": [
+        -0.26,
+        0.35,
+        0.25
+      ],
+      "rgba": [
+        0.85,
+        0.8,
+        0.6,
+        1.0
+      ],
+      "source": "Height from room.json on_shelving_unit. PLACEHOLDER position on the unit and radius"
+    },
+    {
+      "name": "plant",
+      "type": "cylinder",
+      "size": [
+        0.12,
+        0.25
+      ],
+      "pos": [
+        -0.26,
+        0.0,
+        0.25
+      ],
+      "rgba": [
+        0.2,
+        0.5,
+        0.25,
+        1.0
+      ],
+      "source": "Height from room.json on_shelving_unit. PLACEHOLDER position on the unit and radius"
+    },
+    {
+      "name": "rocket",
+      "type": "cylinder",
+      "size": [
+        0.05,
+        0.375
+      ],
+      "pos": [
+        -0.26,
+        -0.35,
+        0.375
+      ],
+      "rgba": [
+        0.92,
+        0.92,
+        0.92,
+        1.0
+      ],
+      "source": "Height from room.json on_shelving_unit. PLACEHOLDER position on the unit and radius"
+    }
+  ]
+}
