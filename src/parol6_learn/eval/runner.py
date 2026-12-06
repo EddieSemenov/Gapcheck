@@ -53,14 +53,15 @@ def label_failure(info: dict, report: dict, clipped: int, steps: int) -> str:
     return "timeout"
 
 
-def run_episode(env: Env, policy: Policy, task: Task, seed: int) -> EpisodeResult:
+def run_episode(env: Env, policy: Policy, task: Task, seed: int, *, safety: SafetyFilter | None = None) -> EpisodeResult:
+    """safety: the filter to use (it is reset here); None builds the default one from the limits file."""
     t0 = time.perf_counter()
     obs = env.reset(task, seed, privileged=policy.privileged)
     try:
         policy.reset(seed)
     except TypeError:
         policy.reset()
-    safety = SafetyFilter(dt=DT)
+    safety = safety if safety is not None else SafetyFilter(dt=DT)
     safety.reset(np.append(obs.joint_cmd, obs.gripper_cmd))
     clipped, steps, info, done = 0, 0, {}, False
     while not done:
@@ -126,11 +127,12 @@ def summarise(results: list[EpisodeResult]) -> dict:
             "episodes": [asdict(r) for r in results]}
 
 
-def run_eval(env: Env, policy: Policy, tasks: list[Task], seeds: list[int], *, verbose: bool = True) -> dict:
+def run_eval(env: Env, policy: Policy, tasks: list[Task], seeds: list[int], *, verbose: bool = True,
+             safety: SafetyFilter | None = None) -> dict:
     results = []
     for task in tasks:
         for seed in seeds:
-            r = run_episode(env, policy, task, seed)
+            r = run_episode(env, policy, task, seed, safety=safety)
             results.append(r)
             if verbose:
                 t = f"{r.time_s:5.1f}s" if r.success else "   -  "

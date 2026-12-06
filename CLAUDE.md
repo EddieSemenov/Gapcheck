@@ -59,6 +59,9 @@ runs/                 results, checkpoints, datasets (git-ignored)
   Deltas add to the commanded target, not to the measured joints. Policies return chunks of 1 to 16 actions.
 - Every policy sits behind `policy/base.py:Policy` and every environment behind `sim/env.py:Env`. The safety
   filter (`control/safety.py`, limits in `configs/parol6_limits.json`) runs in the eval runner between the two.
+- The safety filter has an optional Cartesian keep-out against the static scene (`control/keepout.py`, settings
+  under `keepout` in `configs/parol6_limits.json`). It is off by default; the scripted planner uses the same
+  check when it is on.
 - Only policies that declare `privileged = True` see ground truth (`Observation.truth`).
 - Seed bank `dev` is for tuning. Never run, inspect or tune on `heldout` except to produce a reported number.
 - World frame: z up, origin at the arm base. Quaternions in MuJoCo order (w, x, y, z).
@@ -107,6 +110,7 @@ MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_model   
 PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --policy scripted --bank dev --check # M1
 PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --bank dev --sweep 0,2,3,4,5,10      # pose-noise sweep
 MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_scene desk_v0        # S1
+PYTHONPATH=src .venv/bin/python -m parol6_learn.control.check_keepout                        # S3
 ```
 
 The package is not installed into the venv; run modules with `PYTHONPATH=src` (pytest sets it itself).

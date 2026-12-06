@@ -200,7 +200,24 @@ Result: `MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check
   - Fewer than 150 collision geoms. Passes the S1 checks.
   - A unit test on a synthetic mesh with known planes (no scan file in the test suite).
 
-### S3: keep-out in the safety layer
+### S3: keep-out in the safety layer (done 2026-12-06, on the placeholder desk scene)
+
+Result: `PYTHONPATH=src .venv/bin/python -m parol6_learn.control.check_keepout` passes.
+
+- 10,000 random-target commands through the filter: none breaches the keep-out (it braked on 5,415 steps); the
+  same targets without it breach on 3,183. Stepped in the simulator: no arm-to-scene contact in 10,000 steps.
+- Scripted baseline in the desk scene, dev bank: 20/20 with the keep-out off and on, 0 clipped steps and 0
+  keep-out stops either way. Nothing in `desk_v0` is in the baseline's way, so the planner's detour is only
+  exercised by unit tests (a post between two squares).
+- Settings: 20 mm minimum distance, 5 mm to the desk top, TCP kept over the desk and 10 to 600 mm above it.
+  Starting values, not tuned. Off by default.
+- How it works: a command is accepted only if it and the whole braking path from it are clear; otherwise the
+  filter brakes from its previous state. Poses are checked once per control step, on convex hulls of the arm
+  meshes. Loose pawns and the board are not part of the check.
+- Deviations from the plan below: the check lives in `control/keepout.py` and is called from
+  `control/safety.py`; the workspace box is derived from the scene's `desk_top` rather than given in world
+  coordinates; the runner takes an optional filter so runs with and without can be compared.
+
 - Extend `control/safety.py` with an optional Cartesian check: a workspace box above the desk, plus a minimum distance between the arm's collision geoms and `env_*` geoms (MuJoCo distance queries), checked on the commanded target before it's sent. Configured in `configs/parol6_limits.json`, off by default.
 - The scripted planner rejects or replans transit paths that breach the margin.
 - Runnable check: property test where random joint targets never produce an `env_*` contact with the check on; the eval run reports clipped steps with and without it.
