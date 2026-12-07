@@ -1,5 +1,5 @@
 {
-  "_comment": "Static scene in the room frame of configs/room.json. Metres and radians. Sizes follow MuJoCo: box = half-extents [x, y, z], cylinder = [radius, half-height]. pos is the geom centre, yaw is about z. floor_z is the height of the real floor. Not yet included because nothing is measured: loose items on the desk, the second desk to the right.",
+  "_comment": "Static scene in the room frame of configs/room.json. Metres and radians. Sizes follow MuJoCo: box = half-extents [x, y, z], cylinder = [radius, half-height]. pos is the geom centre, yaw is about z. floor_z is the height of the real floor. Entries of type asset are library objects from assets/library/ (see scene/library.py); their pos is the point they stand on. The lamp and loose desk items (projectsim), the plant (Poly Haven) and the rocket (NASA) are stand-ins from asset libraries, not Eddie's own objects; their heights follow room.json where given and their positions are placeholders. Not included: the second desk to the right.",
   "floor_z": -0.75,
   "geoms": [
     {
@@ -88,63 +88,99 @@
     },
     {
       "name": "lamp",
-      "type": "cylinder",
-      "size": [
-        0.08,
-        0.25
-      ],
+      "type": "asset",
+      "asset": "projectsim/articulated_desk_lamp",
       "pos": [
         -0.26,
-        0.35,
-        0.25
+        0.26,
+        0.0
       ],
-      "rgba": [
-        0.85,
-        0.8,
-        0.6,
-        1.0
-      ],
-      "source": "Height from room.json on_shelving_unit. PLACEHOLDER position on the unit and radius"
+      "yaw": -1.5708,
+      "source": "Stand-in from the projectsim library (CC BY 4.0, projectsim by Kaedim). PLACEHOLDER position on the shelving unit, arm pointing along the unit towards the front. Eddie's lamp is about 0.5 m tall; this one is 0.57 m"
     },
     {
       "name": "plant",
-      "type": "cylinder",
-      "size": [
-        0.12,
-        0.25
-      ],
+      "type": "asset",
+      "asset": "polyhaven/potted_plant_02",
       "pos": [
         -0.26,
-        0.0,
-        0.25
+        -0.1,
+        0.0
       ],
-      "rgba": [
-        0.2,
-        0.5,
-        0.25,
-        1.0
-      ],
-      "source": "Height from room.json on_shelving_unit. PLACEHOLDER position on the unit and radius"
+      "yaw": 0.0,
+      "source": "Stand-in: Potted Plant 02 by Rico Cilliers, Poly Haven (CC0), scaled to the 0.5 m height in room.json. PLACEHOLDER position on the shelving unit"
     },
     {
       "name": "rocket",
-      "type": "cylinder",
-      "size": [
-        0.05,
-        0.375
-      ],
+      "type": "asset",
+      "asset": "nasa/saturn_v",
       "pos": [
         -0.26,
-        -0.35,
-        0.375
+        -0.4,
+        0.0
       ],
-      "rgba": [
-        0.92,
-        0.92,
-        0.92,
-        1.0
+      "yaw": 0.0,
+      "source": "Stand-in: Saturn V model courtesy of NASA (NASA 3D Resources), scaled to the 0.75 m height in room.json. PLACEHOLDER position on the shelving unit"
+    },
+    {
+      "name": "laptop",
+      "type": "asset",
+      "asset": "projectsim/laptop_computer",
+      "pos": [
+        0.8,
+        0.24,
+        0.0
       ],
-      "source": "Height from room.json on_shelving_unit. PLACEHOLDER position on the unit and radius"
+      "yaw": 0.0,
+      "source": "Stand-in from the projectsim library (CC BY 4.0, projectsim by Kaedim). PLACEHOLDER position"
+    },
+    {
+      "name": "mug",
+      "type": "asset",
+      "asset": "projectsim/mug",
+      "pos": [
+        0.62,
+        0.42,
+        0.0
+      ],
+      "yaw": 0.6,
+      "source": "Stand-in from the projectsim library (CC BY 4.0, projectsim by Kaedim). PLACEHOLDER position"
+    },
+    {
+      "name": "headphones",
+      "type": "asset",
+      "asset": "projectsim/over_ear_headphones",
+      "pos": [
+        0.9,
+        0.43,
+        0.0
+      ],
+      "yaw": 0.0,
+      "source": "Stand-in from the projectsim library (CC BY 4.0, projectsim by Kaedim). PLACEHOLDER position"
+    },
+    {
+      "name": "stapler",
+      "type": "asset",
+      "asset": "projectsim/stapler",
+      "pos": [
+        0.58,
+        0.08,
+        0.0
+      ],
+      "yaw": 1.2,
+      "source": "Stand-in from the projectsim library (CC BY 4.0, projectsim by Kaedim). PLACEHOLDER position"
+    },
+    {
+      "name": "pencil_case",
+      "type": "asset",
+      "asset": "projectsim/hinged_pencil_case",
+      "pos": [
+        0.78,
+        0.05,
+        0.0
+      ],
+      "yaw": 0.1,
+      "source": "Stand-in from the projectsim library (CC BY 4.0, projectsim by Kaedim). PLACEHOLDER position"
     }
   ]
 }

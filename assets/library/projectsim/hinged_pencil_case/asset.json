@@ -1,0 +1,42 @@
+{
+  "_comment": "Written by parol6_learn.scene.library. Frame: z up, origin under the middle of the footprint, resting on z = 0. Rigid: the source's joints are frozen at their default pose.",
+  "asset": "projectsim/hinged_pencil_case",
+  "extents": [
+    0.2313,
+    0.0993,
+    0.034
+  ],
+  "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/8a5930e0fc4abb6cb7cd2dcf3fcd0e01d67dc2f2/hinged_pencil_case",
+  "licence": "CC-BY-4.0",
+  "credit": "projectsim by Kaedim",
+  "changes": "Converted from OpenUSD to STL: meshes merged per material colour and decimated, textures dropped, joints frozen, collision shapes replaced by convex hulls",
+  "source_sha256": "ad0114cc390c586802f060c18f08eb244f2495d85ddb5c39c2605fefa4a0757e",
+  "collision_from": "package collision meshes",
+  "parts": [
+    {
+      "file": "visual_0.stl",
+      "rgba": [
+        0.5542,
+        0.5705,
+        0.5705,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "visual_1.stl",
+      "rgba": [
+        0.6,
+        0.6,
+        0.6,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "hull_000.stl",
+      "collide": true,
+      "visible": false
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "_comment": "Written by parol6_learn.scene.library. Frame: z up, origin under the middle of the footprint, resting on z = 0. Rigid: the source's joints are frozen at their default pose.",
+  "asset": "projectsim/articulated_desk_lamp",
+  "extents": [
+    0.4452,
+    0.23,
+    0.5741
+  ],
+  "source": "https://huggingface.co/datasets/projectsim/simready-assets/tree/8a5930e0fc4abb6cb7cd2dcf3fcd0e01d67dc2f2/articulated_desk_lamp",
+  "licence": "CC-BY-4.0",
+  "credit": "projectsim by Kaedim",
+  "changes": "Converted from OpenUSD to STL: meshes merged per material colour and decimated, textures dropped, joints frozen, collision shapes replaced by convex hulls",
+  "source_sha256": "23ffc17494dd1551f8a3f78b2ccf0f2b5ffaa3c4a512f99ac362caa800e2bf4b",
+  "collision_from": "package collision meshes",
+  "parts": [
+    {
+      "file": "visual_0.stl",
+      "rgba": [
+        0.5542,
+        0.5705,
+        0.5705,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "visual_1.stl",
+      "rgba": [
+        0.0037,
+        0.0038,
+        0.0038,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "visual_2.stl",
+      "rgba": [
+        0.0035,
+        0.0035,
+        0.0039,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "visual_3.stl",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        0.65
+      ],
+      "collide": false
+    },
+    {
+      "file": "hull_000.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_001.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_002.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_003.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_004.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_005.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_006.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_007.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_008.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_009.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_010.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_011.stl",
+      "collide": true,
+      "visible": false
+    }
+  ]
+}

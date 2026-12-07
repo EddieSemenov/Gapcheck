@@ -8,6 +8,11 @@ touched.
 Metres and radians. Sizes follow MuJoCo: box = half-extents, cylinder = [radius, half-height]. A mesh geom
 names an STL or OBJ file in the scene directory, already in room-frame coordinates; MuJoCo collides with its
 convex hull, so collision meshes should be convex pieces (scene/scan2sim.py writes them that way).
+
+An entry {"type": "asset", "asset": "<library>/<id>", "name", "pos", "yaw"} places a converted library object
+(assets/library/<library>/<id>/, written by scene/library.py). pos is the point on the surface it stands on,
+under the middle of its footprint. It expands into that object's visual meshes and hidden collision hulls,
+named <name>_<part>.
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ import numpy as np
 from parol6_learn.sim.model import REPO
 
 SCENES = REPO / "assets" / "scenes"
+LIBRARY = REPO / "assets" / "library"  # converted objects from asset libraries (see scene/library.py)
 ROOM_FILE = REPO / "configs" / "room.json"
 PREFIX = "env_"
 FLOOR_GEOM = "floor"
@@ -61,7 +67,7 @@ class SceneGeom:
     rgba: tuple[float, float, float, float] = (0.6, 0.6, 0.6, 1.0)
     collide: bool = True
     visible: bool = True
-    file: str | None = None  # mesh geoms only: file name inside the scene directory
+    file: str | None = None  # mesh geoms only: absolute path of the mesh file
 
 
 @dataclass(frozen=True)
@@ -92,6 +98,28 @@ def _numbers(g: dict, key: str, n: int, where: str) -> tuple[float, ...]:
     return tuple(float(x) for x in v)
 
 
+def _asset_geoms(g: dict, name: str, where: str) -> list[SceneGeom]:
+    """The mesh geoms a library object expands into, all sharing the entry's pos and yaw."""
+    ref = g.get("asset")
+    if not isinstance(ref, str) or ".." in Path(ref).parts or Path(ref).is_absolute():
+        raise SceneError(f"{where}: 'asset' must be '<library>/<id>', got {ref!r}")
+    folder = LIBRARY / ref
+    if not (folder / "asset.json").is_file():
+        raise SceneError(f"{where}: no converted asset at {folder}; run parol6_learn.scene.library first")
+    pos = _numbers(g, "pos", 3, where)
+    if max(abs(p) for p in pos) > MAX_EXTENT:
+        raise SceneError(f"{where}: position exceeds {MAX_EXTENT} m; is the scene in metres?")
+    out = []
+    for part in json.loads((folder / "asset.json").read_text())["parts"]:
+        file = folder / part["file"]
+        if not file.is_file():
+            raise SceneError(f"{where}: {file} is missing")
+        out.append(SceneGeom(f"{name}_{file.stem}", "mesh", (), pos, float(g.get("yaw", 0.0)),
+                             tuple(part.get("rgba", SceneGeom.rgba)), bool(part.get("collide", True)),
+                             bool(part.get("visible", True)), str(file.resolve())))
+    return out
+
+
 def load_scene(scene: str | Path) -> Scene:
     path = scene_dir(scene) / "scene.json"
     if not path.is_file():
@@ -104,6 +132,9 @@ def load_scene(scene: str | Path) -> Scene:
         if not isinstance(name, str) or not name or name in seen:
             raise SceneError(f"{where}: needs a unique, non-empty name")
         seen.add(name)
+        if g.get("type") == "asset":
+            geoms.extend(_asset_geoms(g, name, where))
+            continue
         if g.get("type") not in _TYPES:
             raise SceneError(f"{where}: type must be one of {sorted(_TYPES)}, got {g.get('type')!r}")
         file = None
@@ -111,6 +142,7 @@ def load_scene(scene: str | Path) -> Scene:
             file = g.get("file")
             if not isinstance(file, str) or not (path.parent / file).is_file():
                 raise SceneError(f"{where}: mesh file {file!r} not found in {path.parent}")
+            file = str((path.parent / file).resolve())
             size = ()
             pos = _numbers(g, "pos", 3, where) if "pos" in g else (0.0, 0.0, 0.0)
         else:
@@ -147,7 +179,7 @@ def add_scene(spec: mujoco.MjSpec, scene: str | Path, base_pose: BasePose | None
                       quat=[math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)], rgba=list(g.rgba), contype=on,
                       conaffinity=on, group=0 if g.visible else HIDDEN_GROUP)
         if g.type == "mesh":
-            mesh = spec.add_mesh(name=PREFIX + g.name, file=str((sc.path / g.file).resolve()))
+            mesh = spec.add_mesh(name=PREFIX + g.name, file=g.file)
             if not g.collide:  # an open scan surface has no volume to take inertia from
                 mesh.inertia = mujoco.mjtMeshInertia.mjMESH_INERTIA_SHELL
             spec.worldbody.add_geom(meshname=PREFIX + g.name, **common)
