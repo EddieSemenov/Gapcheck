@@ -1,5 +1,167 @@
 # parol6-learn
 
+A learning stack for the [PAROL6](https://github.com/Source-Robotics/PAROL6-Desktop-robot-arm) 6-DOF desktop arm with the
+MSG gripper and its gripper camera: a MuJoCo simulation, an eval harness, a scripted pick-and-place baseline, and
+(later) perception and learned policies measured against that baseline on the same seeds.
+
+Everything here is developed and measured in simulation. Nothing in this repository commands the real arm.
+
+The first task is chess-piece pick and place: "Move the pawn from b2 to d4" on a small printed board.
+
+![The arm at the left end of the desk, with the board in front of it](docs/images/desk_v0_overview.png)
+
+*The `desk_v0` scene. The desk size is from the product listing; the arm position and the three objects on the
+shelving unit (shown as cylinders) are placeholders until they are measured.*
+
+## Status
+
+| Milestone | What it is | State |
+|---|---|---|
+| M0 | The vendored PAROL6 model loads and is stable | Done |
+| M1 | Eval harness and scripted baseline | Done: 20/20 on the dev seeds, median placement error 0.5 mm |
+| S1 | The desk as a static scene | Done, on placeholder measurements |
+| S2 | Phone scan to scene | Converter written; only run on a synthetic room so far |
+| S3 | Keep-out in the safety layer | Done, on the placeholder desk; off by default |
+| M2 | Perception from the gripper camera | Not started. Target: about 3 mm position error |
+| M3 | Closed loop on perception, held-out seeds | Not started |
+| M4 | Hardware trials | Not started. Run by Eddie only |
+| M5 | Learned (VLA) policies side by side | Not started |
+| S4, S5 | Camera realism, real-to-sim camera check | Waiting on M2 and on a real photo |
+
+`PLAN.md` has the full plan, the pass criteria and the measured results for each finished milestone.
+
+## How a control step flows
+
+```text
+Policy.act(observation)            policy/        returns 1 to 16 actions (joint deltas + gripper)
+        |
+        v
+SafetyFilter(target)               control/       position, velocity and acceleration limits;
+        |                                         optional keep-out: brake if the command, or the
+        |                                         braking path from it, would come too close to the scene
+        v
+Env.step(action)                   sim/           MuJoCo, 20 Hz; returns the next observation
+        |
+        v
+runner: success, placement error,  eval/          per episode, then Wilson 95% intervals per task
+        clipped steps, failure label
+```
+
+Every policy sees the same `Observation` and goes through the same filter, so their numbers are comparable.
+Only policies that declare `privileged = True` are given ground-truth poses.
+
+## Setup
+
+Python 3.12 and [`uv`](https://docs.astral.sh/uv/).
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+```
+
+Run everything through `.venv/bin/python`. The package is not installed into the venv, so modules are run with
+`PYTHONPATH=src` (pytest sets that itself). Anything that renders needs `MUJOCO_GL=egl` on a headless machine.
+
+## Commands
+
+```bash
+# Fast tests: no GPU, no rendering
+.venv/bin/python -m pytest -q
+
+# M0: the robot model loads, holds still under gravity compensation, renders one camera frame
+MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_model
+
+# M1: scripted baseline on the dev seeds; --check applies the pass criteria and runs twice for determinism
+PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --policy scripted --bank dev --check
+
+# M1: how success falls as pose noise grows (mm, sigma per axis); this sets the perception target
+PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --bank dev --sweep 0,2,3,4,5,10
+
+# S1: the desk scene loads, the arm is clear of it, the baseline still works in it; writes runs/s1/*.png
+MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_scene desk_v0
+
+# S3: random commands never breach the keep-out; baseline with it off and on
+PYTHONPATH=src .venv/bin/python -m parol6_learn.control.check_keepout
+
+# S2: turn a phone scan (in metres) into a scene and check it against the tape values
+PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.scan2sim <mesh> --name desk_scan --check
+```
+
+Each check prints `PASS` or `FAIL` per part and exits non-zero on failure. Results go to `runs/`, which is not
+tracked by git.
+
+## Layout
+
+```text
+assets/
+  parol6/               PAROL6 + MSG gripper MuJoCo model, vendored unmodified (CC BY 4.0)
+  scenes/desk_v0/       the desk as boxes and cylinders, in the room frame
+configs/
+  parol6_limits.json    joint limits, and the keep-out settings (off by default)
+  room.json             desk measurements, arm base pose, and where each number came from
+  seed_banks.json       dev seeds (free to tune on) and heldout seeds (reported numbers only)
+  tasks.json            task definitions
+src/parol6_learn/
+  sim/
+    model.py            the one place the robot model is built; adds our fixes on top of the vendored file
+    env.py              what every env and policy agree on: Action, Observation, Env
+    chess.py            the pawn-on-a-board environment; takes an optional scene
+    scene.py            loads a scene and adds it to the model as static env_* geoms
+    check_model.py      M0 check
+    check_scene.py      S1 check
+  control/
+    kinematics.py       forward kinematics and damped-least-squares IK
+    motion.py           move timing inside the velocity and acceleration limits
+    safety.py           the limiter between policy and env; optional keep-out
+    keepout.py          is a commanded pose clear of the scene?
+    check_keepout.py    S3 check
+  policy/
+    base.py             the Policy interface
+    estimator.py        what a policy believes about the board and pawns (ground truth for now)
+    scripted.py         the baseline: look, plan, grasp, check the grasp, place
+  eval/
+    runner.py           runs episodes through the safety filter and summarises them
+    run.py              command line for the runner
+  scene/
+    scan2sim.py         S2: phone scan to scene
+tests/                  fast tests for all of the above
+CLAUDE.md               conventions, sources and hard rules for working in this repo
+PLAN.md                 milestones, pass criteria and results
+```
+
+## Conventions
+
+- SI units and radians everywhere, in code, configs and logs.
+- World frame: z up, origin at the arm base. Scenes are stored in a room frame (origin at the desk's front-left
+  top corner) and moved into the world frame using the base pose in `configs/room.json`.
+- Control runs at 20 Hz. An action is a joint delta for the six arm joints plus an absolute gripper target
+  (0 = open, 1 = closed).
+- Compare configurations on the same seeds, with at least 10 episodes per task. The `heldout` seeds are never
+  used for tuning.
+
+`CLAUDE.md` has the full list.
+
+## What the simulation does not tell you
+
+- Actuator gains, link masses and inertias in the upstream model are estimates, not measurements of a PAROL6.
+- Velocity limits are taken from the PAROL commander and not confirmed on this arm; the acceleration limit is
+  a placeholder.
+- The simulated camera is not calibrated against the real one.
+- The desk scene is not tape-measured yet (see Status).
+
+## Hardware
+
+Hardware trials are run by Eddie only. Code that talks to the real arm will live under `hardware/` and is never
+imported or run by the simulation, eval or test code.
+
+## Sources
+
+- Robot model: Source Robotics `robot_descriptions` v2.19.1, `mujoco/parol6/`, CC BY 4.0. See
+  `assets/parol6/ATTRIBUTION.md` and `assets/parol6/VENDORED.md`.
+- Kinematics, safety filter and the structure of the scripted policy are ported from Eddie's own earlier work.
+
+`CLAUDE.md` lists every source and what may and may not be copied from it.
+
 ## Licence
 
 The code in this repository is under the MIT licence (see `LICENSE`).
