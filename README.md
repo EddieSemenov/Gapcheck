@@ -8,7 +8,7 @@ Everything here is developed and measured in simulation. Nothing in this reposit
 
 The first task is chess-piece pick and place: "Move the pawn from b2 to d4" on a small printed board.
 
-![The arm at the left end of the desk, with the board in front of it](docs/images/desk_v0_overview.png)
+![The simulated arm at the left end of the desk with the chess board in front of it, and a lamp, plant and model rocket on the shelf beside it](docs/images/desk_v0_overview.png)
 
 *The `desk_v0` scene. The desk size is from the product listing; the arm position is a placeholder. The lamp, plant,
 rocket and the loose items on the desk are stand-ins from asset libraries at placeholder positions. The wall
