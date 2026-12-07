@@ -182,6 +182,10 @@ Result: `MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check
 - Nothing is tape-measured yet. Desk size is from the product listing; the arm base pose, the positions and
   widths of the lamp, plant and rocket, and the whiteboard thickness are placeholders, each marked in
   `configs/room.json`. Loose desk items and the second desk are not in the scene.
+- Added 2026-12-07: the lamp cylinder is replaced by `articulated_desk_lamp` from the projectsim library
+  (frozen at its default pose), and a laptop, mug, headphones, stapler and pencil case stand on the desk. They
+  are stand-ins with placeholder positions, flat colours and convex-hull collision; the check still passes
+  with the same numbers. `scene/library.py` fetches and converts them; scenes place them with `type: asset`.
 - Deviations from the plan below: with a scene the floor plane drops to the real floor, so the desk top is the
   support surface; unused pawns wait on that floor under the arm base; the check renders at 640x360.
 

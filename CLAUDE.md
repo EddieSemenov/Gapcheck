@@ -20,6 +20,7 @@ First task family: 3D-printable tabletop tasks, starting with chess-piece pick a
 | CAP policy code | `ZidongChen25/CAP` (`policy13/`, `policy/`) | MIT | May adapt with attribution |
 | Organisers' engine, runner, SDK (`rc_engine`, `rc_runner`, `rc_sdk`) | inside CAP and DAVE | No licence stated | Design reference only. Re-implement, do not copy |
 | DAVE | `termvato/DAVE`, `termvato/dave-policy` | `dave-policy`: all rights reserved, and its licence names AI coding agents and use as reference data as forbidden. `DAVE`: no licence file, same team and overlapping code | Off limits. Do not open, copy from or model code on either repo |
+| Desk objects (lamp, mug, stapler, ...) | Hugging Face dataset `projectsim/simready-assets`, pinned commit | CC BY 4.0, credit "projectsim by Kaedim" | Convert with `scene/library.py` into `assets/library/projectsim/` with attribution. Raw downloads stay in `runs/asset_cache/` |
 | botanical mews | `krishnanefx/reality-check-hack-2026` | All rights reserved, fingerprinted | Ideas only. Never copy code |
 
 When in doubt about a source, re-implement from the idea and say where the idea came from.
@@ -29,13 +30,14 @@ When in doubt about a source, re-implement from the idea and say where the idea 
 ```
 assets/parol6/        vendored MJCF and meshes (unmodified), LICENSE, ATTRIBUTION
 assets/tasks/         task scenes and printable part models
+assets/library/       objects converted from asset libraries (visual meshes, collision hulls, attribution)
 assets/scenes/        static surroundings (desk, walls) in a room frame; base pose and tape values in configs/room.json
 configs/              limits, tasks, seed banks, variation profiles
 src/parol6_learn/
   sim/                Env protocol, MuJoCo envs, model checks, rendering, seeded variation
   control/            safety filter, kinematics and IK, motion timing
   eval/               episode runner, metrics, seed banks, failure labels
-  scene/              phone scan to scene converter
+  scene/              phone scan to scene converter, asset library converter
   perception/         pose estimation from the gripper camera
   policy/             Policy interface, scripted baseline, VLA wrappers, dataset recorder
 hardware/             code that talks to the real arm. Written here, never run or imported by anything else
@@ -113,6 +115,7 @@ PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --bank dev --sweep 0,2,
 MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_scene desk_v0        # S1
 PYTHONPATH=src .venv/bin/python -m parol6_learn.control.check_keepout                        # S3
 PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.scan2sim <mesh> --name desk_scan --check # S2, needs a scan
+PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.library projectsim <asset id> ...      # fetch and convert library objects
 ```
 
 The package is not installed into the venv; run modules with `PYTHONPATH=src` (pytest sets it itself).
@@ -137,7 +140,7 @@ Use at least 10 episodes per task before comparing two configurations. Compare o
    out of it. Exclude it explicitly from any home-directory search. (It does not exist yet; the rule holds
    from the moment it does.)
 3. Never `pip install` (or `uv pip install`, `uv add`, `apt`, `conda`) without asking first. This includes
-   model weights and paid cloud compute. Already approved: `mujoco`, `numpy`, `pytest` for M0; `trimesh`, `coacd` for S2 (2026-12-06).
+   model weights and paid cloud compute. Already approved: `mujoco`, `numpy`, `pytest` for M0; `trimesh`, `coacd` for S2 (2026-12-06); `usd-core` for library assets (2026-12-07).
 4. Never edit `~/hackathons`. It is read-only reference. Port code by rewriting it here; never run commands
    there that write files.
 

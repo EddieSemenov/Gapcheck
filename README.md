@@ -10,8 +10,9 @@ The first task is chess-piece pick and place: "Move the pawn from b2 to d4" on a
 
 ![The arm at the left end of the desk, with the board in front of it](docs/images/desk_v0_overview.png)
 
-*The `desk_v0` scene. The desk size is from the product listing; the arm position and the three objects on the
-shelving unit (shown as cylinders) are placeholders until they are measured.*
+*The `desk_v0` scene. The desk size is from the product listing; the arm position is a placeholder. The lamp and
+the loose items on the desk are stand-ins from the projectsim library, and the plant and rocket are still
+cylinders.*
 
 ## Status
 
@@ -94,6 +95,7 @@ tracked by git.
 
 ```text
 assets/
+  library/projectsim/   desk objects converted from the projectsim library (CC BY 4.0)
   parol6/               PAROL6 + MSG gripper MuJoCo model, vendored unmodified (CC BY 4.0)
   scenes/desk_v0/       the desk as boxes and cylinders, in the room frame
 configs/
@@ -124,6 +126,7 @@ src/parol6_learn/
     run.py              command line for the runner
   scene/
     scan2sim.py         S2: phone scan to scene
+    library.py          fetches library objects and converts them to meshes and collision hulls
 tests/                  fast tests for all of the above
 CLAUDE.md               conventions, sources and hard rules for working in this repo
 PLAN.md                 milestones, pass criteria and results
@@ -158,6 +161,9 @@ imported or run by the simulation, eval or test code.
 
 - Robot model: Source Robotics `robot_descriptions` v2.19.1, `mujoco/parol6/`, CC BY 4.0. See
   `assets/parol6/ATTRIBUTION.md` and `assets/parol6/VENDORED.md`.
+- Desk objects (lamp, laptop, mug, headphones, stapler, pencil case): projectsim SimReady Assets by projectsim
+  by Kaedim, CC BY 4.0, converted to STL. See `assets/library/projectsim/ATTRIBUTION.md`. They are stand-ins,
+  not scans of the real objects.
 - Kinematics, safety filter and the structure of the scripted policy are ported from Eddie's own earlier work.
 
 `CLAUDE.md` lists every source and what may and may not be copied from it.
@@ -166,5 +172,9 @@ imported or run by the simulation, eval or test code.
 
 The code in this repository is under the MIT licence (see `LICENSE`).
 
-The exception is `assets/parol6/`: the PAROL6 MuJoCo model and meshes are vendored from Source Robotics'
-`robot_descriptions` and stay under CC BY 4.0. See `assets/parol6/LICENSE` and `assets/parol6/ATTRIBUTION.md`.
+Two folders are exceptions and stay under CC BY 4.0:
+
+- `assets/parol6/`: the PAROL6 MuJoCo model and meshes, vendored from Source Robotics' `robot_descriptions`.
+  See `assets/parol6/LICENSE` and `assets/parol6/ATTRIBUTION.md`.
+- `assets/library/projectsim/`: desk objects adapted from projectsim SimReady Assets (projectsim by Kaedim).
+  See `assets/library/projectsim/LICENSE` and `assets/library/projectsim/ATTRIBUTION.md`.
