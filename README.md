@@ -11,7 +11,8 @@ The first task is chess-piece pick and place: "Move the pawn from b2 to d4" on a
 ![The arm at the left end of the desk, with the board in front of it](docs/images/desk_v0_overview.png)
 
 *The `desk_v0` scene. The desk size is from the product listing; the arm position is a placeholder. The lamp, plant,
-rocket and the loose items on the desk are stand-ins from asset libraries at placeholder positions.*
+rocket and the loose items on the desk are stand-ins from asset libraries at placeholder positions. The wall
+colour, the wood floor and the desk legs are for looks and are not measured.*
 
 ## Status
 
@@ -126,6 +127,7 @@ src/parol6_learn/
   scene/
     scan2sim.py         S2: phone scan to scene
     library.py          fetches library objects and converts them to meshes and collision hulls
+    textures.py         procedural textures (the wood floor)
 tests/                  fast tests for all of the above
 CLAUDE.md               conventions, sources and hard rules for working in this repo
 PLAN.md                 milestones, pass criteria and results

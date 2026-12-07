@@ -187,6 +187,11 @@ Result: `MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check
   cylinder by NASA's Saturn V, both scaled to the heights in `room.json`. They
   are stand-ins with placeholder positions, flat colours and convex-hull collision; the check still passes
   with the same numbers. `scene/library.py` fetches and converts them; scenes place them with `type: asset`.
+- Looks, 2026-12-07: cool grey wall (now 4 m wide, floor to 2.4 m), a procedural dark wood floor
+  (`scene/textures.py`; scenes can name a floor texture), black desk legs and frame rails, and the desk's two built-in shelves on the right. The legs, rails and
+  shelf sizes are assumed, not measured; they are collision geometry below the desk top. This is a stopgap
+  until the room is modelled with Gaussian splatting.
+  None of this is Eddie's real room.
 - Deviations from the plan below: with a scene the floor plane drops to the real floor, so the desk top is the
   support surface; unused pawns wait on that floor under the arm base; the check renders at 640x360.
 

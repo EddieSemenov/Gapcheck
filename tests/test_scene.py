@@ -94,3 +94,27 @@ def test_desk_v0_matches_room_file():
     assert np.isclose(top.pos[2] + top.size[2], 0.0)
     assert np.allclose([2 * top.size[0], 2 * top.size[1]], [desk["width"], desk["depth"]])
     assert np.isclose(sc.floor_z, -desk["height"])
+
+
+def test_floor_texture_changes_looks_only(tmp_path):
+    from parol6_learn.scene.textures import wood_floor
+    from parol6_learn.sim.check_model import write_png
+
+    image = wood_floor(seed=0, pixels=96)
+    assert image.dtype == np.uint8 and image.shape[2] == 3 and image.shape[0] == image.shape[1]
+    assert np.array_equal(image, wood_floor(seed=0, pixels=96))  # same seed, same boards
+    r, g, b = image.reshape(-1, 3).mean(axis=0)
+    assert r > g > b and r < 130  # brown, and dark
+    write_png(tmp_path / "boards.png", image)
+    (tmp_path / "scene.json").write_text(json.dumps(
+        {"floor_z": -0.7, "floor": {"texture": "boards.png", "tile": 1.44}, "geoms": [BOX]}))
+    spec = load_spec()
+    scene.add_scene(spec, tmp_path, scene.BasePose(0.0, 0.0))
+    m = spec.compile()
+    floor = m.geom("floor")
+    assert m.material(floor.matid[0]).name == "env_floor" and floor.contype[0] == 1
+    assert np.allclose(m.material("env_floor").texrepeat, 1 / 1.44)
+
+    (tmp_path / "scene.json").write_text(json.dumps({"floor": {"texture": "missing.png"}, "geoms": [BOX]}))
+    with pytest.raises(scene.SceneError):
+        scene.load_scene(tmp_path)

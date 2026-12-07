@@ -1,6 +1,11 @@
 {
   "_comment": "Static scene in the room frame of configs/room.json. Metres and radians. Sizes follow MuJoCo: box = half-extents [x, y, z], cylinder = [radius, half-height]. pos is the geom centre, yaw is about z. floor_z is the height of the real floor. Entries of type asset are library objects from assets/library/ (see scene/library.py); their pos is the point they stand on. The lamp and loose desk items (projectsim), the plant (Poly Haven) and the rocket (NASA) are stand-ins from asset libraries, not Eddie's own objects; their heights follow room.json where given and their positions are placeholders. Not included: the second desk to the right.",
   "floor_z": -0.75,
+  "floor": {
+    "texture": "wood_floor.png",
+    "tile": 1.44,
+    "source": "Procedural dark wood boards from parol6_learn.scene.textures (seed 0). Looks only; not Eddie's real floor"
+  },
   "geoms": [
     {
       "name": "desk_top",
@@ -24,25 +29,277 @@
       "source": "room.json desk (product listing); thickness assumed"
     },
     {
+      "name": "desk_leg_fl",
+      "type": "box",
+      "size": [
+        0.02,
+        0.02,
+        0.3675
+      ],
+      "pos": [
+        0.04,
+        0.04,
+        -0.3825
+      ],
+      "rgba": [
+        0.08,
+        0.08,
+        0.09,
+        1.0
+      ],
+      "source": "ASSUMED: black metal frame as on the product photos; section and inset not measured"
+    },
+    {
+      "name": "desk_leg_fr",
+      "type": "box",
+      "size": [
+        0.02,
+        0.02,
+        0.3675
+      ],
+      "pos": [
+        0.96,
+        0.04,
+        -0.3825
+      ],
+      "rgba": [
+        0.08,
+        0.08,
+        0.09,
+        1.0
+      ],
+      "source": "ASSUMED: black metal frame as on the product photos; section and inset not measured"
+    },
+    {
+      "name": "desk_leg_bl",
+      "type": "box",
+      "size": [
+        0.02,
+        0.02,
+        0.3675
+      ],
+      "pos": [
+        0.04,
+        0.46,
+        -0.3825
+      ],
+      "rgba": [
+        0.08,
+        0.08,
+        0.09,
+        1.0
+      ],
+      "source": "ASSUMED: black metal frame as on the product photos; section and inset not measured"
+    },
+    {
+      "name": "desk_leg_br",
+      "type": "box",
+      "size": [
+        0.02,
+        0.02,
+        0.3675
+      ],
+      "pos": [
+        0.96,
+        0.46,
+        -0.3825
+      ],
+      "rgba": [
+        0.08,
+        0.08,
+        0.09,
+        1.0
+      ],
+      "source": "ASSUMED: black metal frame as on the product photos; section and inset not measured"
+    },
+    {
+      "name": "desk_rail_front",
+      "type": "box",
+      "size": [
+        0.44,
+        0.01,
+        0.015
+      ],
+      "pos": [
+        0.5,
+        0.04,
+        -0.03
+      ],
+      "rgba": [
+        0.08,
+        0.08,
+        0.09,
+        1.0
+      ],
+      "source": "ASSUMED: black metal frame as on the product photos; section and inset not measured"
+    },
+    {
+      "name": "desk_rail_back",
+      "type": "box",
+      "size": [
+        0.44,
+        0.01,
+        0.015
+      ],
+      "pos": [
+        0.5,
+        0.46,
+        -0.03
+      ],
+      "rgba": [
+        0.08,
+        0.08,
+        0.09,
+        1.0
+      ],
+      "source": "ASSUMED: black metal frame as on the product photos; section and inset not measured"
+    },
+    {
+      "name": "desk_rail_left",
+      "type": "box",
+      "size": [
+        0.01,
+        0.19,
+        0.015
+      ],
+      "pos": [
+        0.04,
+        0.25,
+        -0.03
+      ],
+      "rgba": [
+        0.08,
+        0.08,
+        0.09,
+        1.0
+      ],
+      "source": "ASSUMED: black metal frame as on the product photos; section and inset not measured"
+    },
+    {
+      "name": "desk_rail_right",
+      "type": "box",
+      "size": [
+        0.01,
+        0.19,
+        0.015
+      ],
+      "pos": [
+        0.96,
+        0.25,
+        -0.03
+      ],
+      "rgba": [
+        0.08,
+        0.08,
+        0.09,
+        1.0
+      ],
+      "source": "ASSUMED: black metal frame as on the product photos; section and inset not measured"
+    },
+    {
+      "name": "desk_shelf_post_front",
+      "type": "box",
+      "size": [
+        0.02,
+        0.02,
+        0.3675
+      ],
+      "pos": [
+        0.6799999999999999,
+        0.04,
+        -0.3825
+      ],
+      "rgba": [
+        0.08,
+        0.08,
+        0.09,
+        1.0
+      ],
+      "source": "Eddie 2026-12-07: the desk's two built-in shelves are on the right. ASSUMED size and heights (0.26 m wide, 0.10 m and 0.42 m above the floor); not measured"
+    },
+    {
+      "name": "desk_shelf_post_back",
+      "type": "box",
+      "size": [
+        0.02,
+        0.02,
+        0.3675
+      ],
+      "pos": [
+        0.6799999999999999,
+        0.46,
+        -0.3825
+      ],
+      "rgba": [
+        0.08,
+        0.08,
+        0.09,
+        1.0
+      ],
+      "source": "Eddie 2026-12-07: the desk's two built-in shelves are on the right. ASSUMED size and heights (0.26 m wide, 0.10 m and 0.42 m above the floor); not measured"
+    },
+    {
+      "name": "desk_shelf_lower",
+      "type": "box",
+      "size": [
+        0.13,
+        0.21,
+        0.0075
+      ],
+      "pos": [
+        0.83,
+        0.25,
+        -0.65
+      ],
+      "rgba": [
+        0.42,
+        0.29,
+        0.19,
+        1.0
+      ],
+      "source": "Eddie 2026-12-07: the desk's two built-in shelves are on the right. ASSUMED size and heights (0.26 m wide, 0.10 m and 0.42 m above the floor); not measured"
+    },
+    {
+      "name": "desk_shelf_upper",
+      "type": "box",
+      "size": [
+        0.13,
+        0.21,
+        0.0075
+      ],
+      "pos": [
+        0.83,
+        0.25,
+        -0.33
+      ],
+      "rgba": [
+        0.42,
+        0.29,
+        0.19,
+        1.0
+      ],
+      "source": "Eddie 2026-12-07: the desk's two built-in shelves are on the right. ASSUMED size and heights (0.26 m wide, 0.10 m and 0.42 m above the floor); not measured"
+    },
+    {
       "name": "wall_back",
       "type": "box",
       "size": [
-        1.0,
+        2.0,
         0.01,
-        1.0
+        1.2
       ],
       "pos": [
         0.5,
         0.51,
-        0.25
+        0.45
       ],
       "rgba": [
-        0.88,
-        0.87,
-        0.84,
+        0.7,
+        0.73,
+        0.77,
         1.0
       ],
-      "source": "room.json wall: touching the desk's back edge. Extent (2 m wide, floor to 1.25 m above the desk) is arbitrary"
+      "source": "room.json wall: touching the desk's back edge. Extent (4 m wide, floor to 2.4 m) and the cool grey colour are arbitrary"
     },
     {
       "name": "whiteboard",
