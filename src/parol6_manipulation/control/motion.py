@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from parol6_learn.control.kinematics import Kinematics
+from parol6_manipulation.control.kinematics import Kinematics
 
 MARGIN = 0.8  # plan at this fraction of the limits so the safety filter has nothing to clip
 

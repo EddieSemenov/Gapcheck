@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from parol6_learn.sim.env import Observation
+from parol6_manipulation.sim.env import Observation
 
 
 @dataclass

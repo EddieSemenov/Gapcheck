@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from parol6_learn.sim.env import Action, Observation
+from parol6_manipulation.sim.env import Action, Observation
 
 
 class Policy:

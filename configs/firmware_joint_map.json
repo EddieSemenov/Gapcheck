@@ -1,0 +1,27 @@
+{
+  "_comment": "Mapping between MJCF joint angles (this repo, radians) and PAROL commander / PAROL6-python-API joint angles (radians here; the API itself speaks degrees). firmware = sign * mjcf + offset, per joint, order base, shoulder, elbow, wrist_1, wrist_2, wrist_3. Data only: code that applies it on the real arm lives in hardware/ (hard rule 1). Not yet checked on the real arm.",
+  "_sources": {
+    "firmware_limits": "PAROL6-python-API @ 6f17f41 (2026-10-24), parol6/PAROL6_ROBOT.py _joint_limits_degree, converted to radians",
+    "standby": "PAROL6-python-API @ 6f17f41, parol6/PAROL6_ROBOT.py _standby_deg = [90, -90, 180, 0, 0, 180], converted to radians",
+    "sign_and_offset": "Fitted 2026-12-07 by matching the joint-axis lines of the API URDF (parol6/urdf_model/urdf/PAROL6.urdf) against the vendored MJCF over 40 random in-limit poses. Joints 1-3 match to a squared residual below 1e-8, joints 4-5 below 3e-5 (sub-millimetre).",
+    "wrist_3_offset": "Not observable from joint axes. Fitted from the MSG TCP: the API's MSG tool puts the TCP at (-0.029, 0, -0.1095) m in the L6 frame, 29 mm off the wrist_3 axis, which only lines up with the MJCF tcp_link at +-pi. A constant 11.9 mm gap remains between the two TCP definitions (mean over 40 poses, max 12.5 mm); see tcp_note.",
+    "drive": "PAROL6-python-API @ 6f17f41, parol6/PAROL6_ROBOT.py: 200 steps/rev, 32 microsteps, _joint_ratio"
+  },
+  "joints": ["base_joint", "shoulder_joint", "elbow_joint", "wrist_1_joint", "wrist_2_joint", "wrist_3_joint"],
+  "sign": [1, 1, 1, 1, 1, 1],
+  "offset": [0.0, -1.5707963, 3.1415927, 0.0, 0.0, 3.1415927],
+  "firmware_min": [-2.147573, -2.530881, 1.882617, -1.840794, -1.570796, 0.0],
+  "firmware_max": [2.147573, -0.058905, 5.024236, 1.840794, 1.570796, 6.283185],
+  "firmware_standby": [1.5707963, -1.5707963, 3.1415927, 0.0, 0.0, 3.1415927],
+  "steps_per_rev": 200,
+  "microsteps": 32,
+  "gear_ratio": [6.4, 20.0, 18.0952381, 4.0, 4.0, 10.0],
+  "sim_outside_firmware": {
+    "_comment": "Sim range (configs/parol6_limits.json) that the firmware refuses, in MJCF radians: [low_side, high_side] of each joint. tests/test_firmware_map.py recomputes these. The scripted baseline stays inside the firmware range on the dev bank (wrist_2 reaches -1.367); other policies may not.",
+    "shoulder_joint": [0.020, 0.0],
+    "elbow_joint": [0.041, 0.117],
+    "wrist_1_joint": [0.159, 0.159],
+    "wrist_2_joint": [0.529, 0.529]
+  },
+  "tcp_note": "The API's MSG TCP and this repo's tcp_link differ by a constant 11.9 mm. Settle which one matches the real jaws before using API Cartesian moves (move_l, pose targets) with the MSG fitted."
+}

@@ -1,6 +1,6 @@
 """M0 check: the vendored PAROL6 + MSG model loads and is stable.
 
-    MUJOCO_GL=egl .venv/bin/python -m parol6_learn.sim.check_model [--out runs/m0] [--no-render]
+    MUJOCO_GL=egl .venv/bin/python -m parol6_manipulation.sim.check_model [--out runs/m0] [--no-render]
 
 Checks (each prints PASS or FAIL; exit code 1 if any fails):
   structure     joints, actuators, ranges, camera and keyframes are what CLAUDE.md says
@@ -29,7 +29,7 @@ os.environ.setdefault("MUJOCO_GL", "egl")  # headless rendering; must be set bef
 import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 
-from parol6_learn.sim.model import (  # noqa: E402
+from parol6_manipulation.sim.model import (  # noqa: E402
     ARM_JOINTS, CAMERA, FINGER_JOINTS, FINGER_TRAVEL, REPO, SCENE, arm_dof_adr, arm_qpos_adr, load_spec,
 )
 

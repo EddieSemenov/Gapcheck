@@ -22,8 +22,8 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from parol6_learn.sim.model import ARM_BODIES, ARM_JOINTS, FINGER_JOINTS, FINGER_TRAVEL, REPO, TCP_SITE, load_spec
-from parol6_learn.sim.scene import PREFIX, BasePose, add_scene
+from parol6_manipulation.sim.model import ARM_BODIES, ARM_JOINTS, FINGER_JOINTS, FINGER_TRAVEL, REPO, TCP_SITE, load_spec
+from parol6_manipulation.sim.scene import PREFIX, BasePose, add_scene
 
 LIMITS_FILE = REPO / "configs" / "parol6_limits.json"
 DIST_MAX = 2.0

@@ -1,8 +1,8 @@
 """Bring objects from an asset library into the repo as small, MuJoCo-loadable packages.
 
-    PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.library projectsim articulated_desk_lamp mug ...
-    PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.library polyhaven potted_plant_02
-    PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.library nasa saturn_v
+    PYTHONPATH=src .venv/bin/python -m parol6_manipulation.scene.library projectsim articulated_desk_lamp mug ...
+    PYTHONPATH=src .venv/bin/python -m parol6_manipulation.scene.library polyhaven potted_plant_02
+    PYTHONPATH=src .venv/bin/python -m parol6_manipulation.scene.library nasa saturn_v
 
 Libraries:
   projectsim  the Hugging Face dataset projectsim/simready-assets (OpenUSD packages for Isaac Sim, CC BY 4.0,
@@ -37,9 +37,9 @@ from pathlib import Path
 
 import numpy as np
 
-from parol6_learn.scene.scan2sim import cluster_decimate, hull_volume
-from parol6_learn.sim.model import REPO
-from parol6_learn.sim.scene import LIBRARY
+from parol6_manipulation.scene.scan2sim import cluster_decimate, hull_volume
+from parol6_manipulation.sim.model import REPO
+from parol6_manipulation.sim.scene import LIBRARY
 
 CACHE = REPO / "runs" / "asset_cache"
 USER_AGENT = "generic-client"
@@ -306,7 +306,7 @@ def convert(src_path: Path, out_dir: Path, *, asset: str, meta: dict, height: fl
         parts.append({"file": name, "collide": True, "visible": False})
 
     info = {
-        "_comment": "Written by parol6_learn.scene.library. Frame: z up, origin under the middle of the footprint, "
+        "_comment": "Written by parol6_manipulation.scene.library. Frame: z up, origin under the middle of the footprint, "
                     "resting on z = 0. Rigid: the source's joints are frozen at their default pose.",
         "asset": asset, "extents": [round(float(e), 4) for e in extents], "scale": round(scale, 6), **meta,
         "source_sha256": hashlib.sha256(usd_path.read_bytes()).hexdigest(),

@@ -11,6 +11,6 @@ insignia and logotype are not free to use.
 
 > Saturn V model courtesy of NASA (NASA 3D Resources). Use of this model does not imply NASA endorsement.
 
-Changes: converted from GLB to STL by `src/parol6_learn/scene/library.py`. The model is scaled to 0.75 m tall,
+Changes: converted from GLB to STL by `src/parol6_manipulation/scene/library.py`. The model is scaled to 0.75 m tall,
 meshes are merged per material colour and decimated, and convex hulls are added for collision. The source
 file's textures are not included here, so no NASA insignia or logotype is redistributed.
