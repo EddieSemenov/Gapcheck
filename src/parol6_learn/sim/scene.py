@@ -9,6 +9,8 @@ Metres and radians. Sizes follow MuJoCo: box = half-extents, cylinder = [radius,
 names an STL or OBJ file in the scene directory, already in room-frame coordinates; MuJoCo collides with its
 convex hull, so collision meshes should be convex pieces (scene/scan2sim.py writes them that way).
 
+A top-level "floor": {"texture": "<file>.png", "tile": <metres one copy covers>} gives the floor that look.
+
 An entry {"type": "asset", "asset": "<library>/<id>", "name", "pos", "yaw"} places a converted library object
 (assets/library/<library>/<id>/, written by scene/library.py). pos is the point on the surface it stands on,
 under the middle of its footprint. It expands into that object's visual meshes and hidden collision hulls,
@@ -75,6 +77,8 @@ class Scene:
     geoms: tuple[SceneGeom, ...]
     floor_z: float | None  # room-frame height of the real floor; None leaves the model's floor where it is
     source: str = "tape"  # "tape": measured by hand; "scan": written by scene/scan2sim.py
+    floor_texture: str | None = None  # absolute path of a PNG for the floor; None keeps the model's floor look
+    floor_tile: float = 1.0  # metres of floor one copy of the texture covers
     path: Path | None = None  # the scene directory
 
 
@@ -158,8 +162,18 @@ def load_scene(scene: str | Path) -> Scene:
     if not geoms:
         raise SceneError(f"{path}: no geoms")
     floor_z = raw.get("floor_z")
+    floor = raw.get("floor") or {}
+    texture = None
+    if "texture" in floor:
+        texture = path.parent / str(floor["texture"])
+        if not texture.is_file() or texture.suffix.lower() != ".png":
+            raise SceneError(f"{path}: floor texture {floor['texture']!r} must be a PNG in the scene directory")
+        texture = str(texture.resolve())
+    tile = float(floor.get("tile", 1.0))
+    if not 0.01 <= tile <= MAX_EXTENT:
+        raise SceneError(f"{path}: floor tile {tile} m is not plausible")
     return Scene(tuple(geoms), None if floor_z is None else float(floor_z), str(raw.get("source", "tape")),
-                 path.parent)
+                 floor_texture=texture, floor_tile=tile, path=path.parent)
 
 
 def add_scene(spec: mujoco.MjSpec, scene: str | Path, base_pose: BasePose | None = None) -> dict:
@@ -190,4 +204,13 @@ def add_scene(spec: mujoco.MjSpec, scene: str | Path, base_pose: BasePose | None
     if sc.floor_z is not None:
         floor_z = sc.floor_z - base.z
         spec.geom(FLOOR_GEOM).pos = [0.0, 0.0, floor_z]
+    if sc.floor_texture is not None:  # looks only: a matt, textured floor in place of the model's checker
+        spec.add_texture(name=PREFIX + "floor", type=mujoco.mjtTexture.mjTEXTURE_2D, file=sc.floor_texture)
+        mat = spec.add_material(name=PREFIX + "floor", texuniform=True, texrepeat=[1 / sc.floor_tile] * 2)
+        textures = [""] * len(mat.textures)
+        textures[mujoco.mjtTextureRole.mjTEXROLE_RGB] = PREFIX + "floor"
+        mat.textures = textures
+        floor = spec.geom(FLOOR_GEOM)
+        floor.material = PREFIX + "floor"
+        floor.quat = [math.cos(-base.yaw / 2), 0.0, 0.0, math.sin(-base.yaw / 2)]  # boards follow the room
     return {"geoms": names, "floor_z": floor_z}
