@@ -119,6 +119,27 @@ def test_scene_rejects_unknown_or_escaping_assets(tmp_path, monkeypatch):
             scene.load_scene(d)
 
 
+def test_convert_gltf_scales_recolours_and_stands_upright(tmp_path):
+    """A y-up GLB of a 0.2 x 0.6 x 0.1 block (0.6 is up), scaled to 0.3 m tall with a colour given by name."""
+    block = trimesh.creation.box(extents=[0.2, 0.6, 0.1])
+    block.apply_translation([3.0, 1.0, -2.0])
+    block.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(name="thing_leaves"))
+    trimesh.Scene(block).export(str(tmp_path / "block.glb"))
+    info = library.convert(tmp_path / "block.glb", tmp_path / "out", asset="test/block", meta={}, height=0.3,
+                           colours={"leaves": (0.1, 0.5, 0.1, 1.0)})
+    assert np.allclose(info["extents"], [0.1, 0.05, 0.3], atol=1e-4) and np.isclose(info["scale"], 0.5)
+    visual = next(p for p in info["parts"] if not p["collide"])
+    assert np.allclose(visual["rgba"], [0.1, 0.5, 0.1, 1.0])
+    v = np.asarray(trimesh.load(str(tmp_path / "out" / visual["file"]), process=False).vertices)
+    assert np.allclose(v.min(axis=0), [-0.05, -0.025, 0.0], atol=1e-4)
+    assert any(p["collide"] for p in info["parts"])
+
+
+def test_build_refuses_ids_that_are_not_listed():
+    with pytest.raises(library.LibraryError, match="not listed"):
+        library.build("polyhaven", "some_other_model")
+
+
 def test_fetch_refuses_odd_ids():
     with pytest.raises(library.LibraryError):
         library.fetch_projectsim("../etc")
@@ -126,4 +147,5 @@ def test_fetch_refuses_odd_ids():
 
 def test_desk_v0_library_objects_are_in_the_repo():
     sc = scene.load_scene("desk_v0")
-    assert any(g.name.startswith("lamp_hull_") for g in sc.geoms)
+    for name in ("lamp", "plant", "rocket", "mug"):
+        assert any(g.name.startswith(f"{name}_hull_") for g in sc.geoms)

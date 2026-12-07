@@ -21,6 +21,8 @@ First task family: 3D-printable tabletop tasks, starting with chess-piece pick a
 | Organisers' engine, runner, SDK (`rc_engine`, `rc_runner`, `rc_sdk`) | inside CAP and DAVE | No licence stated | Design reference only. Re-implement, do not copy |
 | DAVE | `termvato/DAVE`, `termvato/dave-policy` | `dave-policy`: all rights reserved, and its licence names AI coding agents and use as reference data as forbidden. `DAVE`: no licence file, same team and overlapping code | Off limits. Do not open, copy from or model code on either repo |
 | Desk objects (lamp, mug, stapler, ...) | Hugging Face dataset `projectsim/simready-assets`, pinned commit | CC BY 4.0, credit "projectsim by Kaedim" | Convert with `scene/library.py` into `assets/library/projectsim/` with attribution. Raw downloads stay in `runs/asset_cache/` |
+| Plant | Poly Haven models (`polyhaven.com`) | CC0 | Convert with `scene/library.py` into `assets/library/polyhaven/`; credit given though not required |
+| Rocket | `nasa/NASA-3D-Resources` on GitHub | Not copyrighted; credit NASA, no endorsement, insignia not free | Convert geometry only into `assets/library/nasa/`; never include the textures |
 | botanical mews | `krishnanefx/reality-check-hack-2026` | All rights reserved, fingerprinted | Ideas only. Never copy code |
 
 When in doubt about a source, re-implement from the idea and say where the idea came from.
@@ -115,7 +117,7 @@ PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --bank dev --sweep 0,2,
 MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_scene desk_v0        # S1
 PYTHONPATH=src .venv/bin/python -m parol6_learn.control.check_keepout                        # S3
 PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.scan2sim <mesh> --name desk_scan --check # S2, needs a scan
-PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.library projectsim <asset id> ...      # fetch and convert library objects
+PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.library <projectsim|polyhaven|nasa> <id> ... # fetch and convert library objects
 ```
 
 The package is not installed into the venv; run modules with `PYTHONPATH=src` (pytest sets it itself).

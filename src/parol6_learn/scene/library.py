@@ -1,20 +1,28 @@
 """Bring objects from an asset library into the repo as small, MuJoCo-loadable packages.
 
     PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.library projectsim articulated_desk_lamp mug ...
+    PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.library polyhaven potted_plant_02
+    PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.library nasa saturn_v
 
-Library "projectsim": the Hugging Face dataset projectsim/simready-assets (OpenUSD packages for Isaac Sim,
-CC BY 4.0, credit "projectsim by Kaedim"), pinned to one commit. For each object this downloads the USD layers
-(not the textures) into runs/asset_cache/ (not tracked by git) and writes assets/library/projectsim/<id>/:
+Libraries:
+  projectsim  the Hugging Face dataset projectsim/simready-assets (OpenUSD packages for Isaac Sim, CC BY 4.0,
+              credit "projectsim by Kaedim"), pinned to one commit; any asset id in it
+  polyhaven   Poly Haven models (glTF, CC0); the ids listed in POLYHAVEN
+  nasa        NASA 3D Resources on GitHub (GLB; not copyrighted, credit NASA); the ids listed in NASA
+
+For each object this downloads the geometry (not the textures) into runs/asset_cache/ (not tracked by git) and
+writes assets/library/<library>/<id>/:
 
   visual_<n>.stl   the visible shapes, one file per material colour, decimated
   hull_<nnn>.stl   convex pieces for collision (CoACD on the package's own collision meshes)
   asset.json       the parts, the size, where it came from, its licence and the credit line
 
-The object is written as it sits in its USD at the default joint pose, as one rigid shape: joints are not
-carried over. Its frame has z up, the origin under the middle of its footprint, resting on z = 0.
+The object is written as it sits in its source file at the default joint pose, as one rigid shape: joints
+are not carried over. POLYHAVEN and NASA entries give the height the object is scaled to. Its frame has z up, the origin under the middle of its footprint, resting on z = 0.
 A scene uses it with {"type": "asset", "asset": "projectsim/<id>", "pos": [...], "yaw": ...} (see sim/scene.py).
 
-Colours are the materials' constant colours; textures are not converted. Metres. Needs usd-core, trimesh, coacd.
+Colours are the materials' constant colours, or the ones named in the entry where the source only has a
+texture; textures are not converted. Metres. Needs usd-core, trimesh, coacd.
 """
 
 from __future__ import annotations
@@ -48,6 +56,24 @@ PROJECTSIM = {
     "licence": "CC-BY-4.0",
     "credit": "projectsim by Kaedim",
 }
+
+
+# Poly Haven and NASA objects in use. height: what the object is scaled to [m]. colours: rgba by a word in the
+# material name, for materials that only have a texture.
+POLYHAVEN = {
+    "potted_plant_02": {
+        "name": "Potted Plant 02", "author": "Rico Cilliers", "height": 0.5,
+        "colours": {"leaves": (0.20, 0.42, 0.18, 1.0), "pot": (0.45, 0.33, 0.25, 1.0)},
+    },
+}
+NASA = {
+    "saturn_v": {
+        "name": "Saturn V", "height": 0.75, "colours": {},
+        "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Saturn%20V/Saturn%20V.glb",
+        "page": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Saturn%20V",
+    },
+}
+WHITE = (0.92, 0.92, 0.92, 1.0)
 
 
 class LibraryError(RuntimeError):
@@ -87,7 +113,35 @@ def fetch_projectsim(asset_id: str, log=print) -> Path:
     return root
 
 
-# -- USD to parts -----------------------------------------------------------------------------------------
+def fetch_polyhaven(asset_id: str, log=print) -> Path:
+    """Download a Poly Haven model's 1k glTF and its geometry buffer (no textures). Returns the .gltf file."""
+    dest = CACHE / "polyhaven" / asset_id
+    root = dest / f"{asset_id}_1k.gltf"
+    if root.is_file():
+        return root
+    entry = json.loads(_get(f"https://api.polyhaven.com/files/{asset_id}"))["gltf"]["1k"]["gltf"]
+    wanted = {root.name: entry["url"]}
+    wanted.update({rel: e["url"] for rel, e in entry.get("include", {}).items() if rel.endswith(".bin")})
+    for rel, url in wanted.items():
+        if Path(rel).is_absolute() or ".." in Path(rel).parts or not url.startswith("https://dl.polyhaven.org/"):
+            raise LibraryError(f"unexpected file in the Poly Haven listing: {rel} -> {url}")
+        out = dest / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        log(f"  downloading {rel}")
+        out.write_bytes(_get(url))
+    return root
+
+
+def fetch_nasa(asset_id: str, log=print) -> Path:
+    dest = CACHE / "nasa" / asset_id / f"{asset_id}.glb"
+    if not dest.is_file():
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        log(f"  downloading {NASA[asset_id]['url']}")
+        dest.write_bytes(_get(NASA[asset_id]["url"]))
+    return dest
+
+
+# -- source file to parts -----------------------------------------------------------------------------------------
 def _material_rgba(material) -> tuple[float, float, float, float]:
     from pxr import Usd, UsdShade
 
@@ -160,6 +214,35 @@ def read_usd(usd_path: Path):
     return merged, (_merge(collision) if collision else None)
 
 
+def read_mesh_file(path: Path, colours: dict | None = None):
+    """Triangles of a glTF/GLB (y up, metres) as z-up world coordinates, grouped by colour. No collision meshes.
+
+    A material's colour is the first entry of `colours` whose key is in its name, else its constant base
+    colour, else white (the usual case for a material that only has a texture)."""
+    import trimesh
+
+    loaded = trimesh.load(str(path), process=False)
+    world = loaded if isinstance(loaded, trimesh.Scene) else trimesh.Scene(loaded)
+    visual: dict[tuple, list] = {}
+    for node in world.graph.nodes_geometry:
+        T, geom_name = world.graph[node]
+        g = world.geometry[geom_name]
+        if not hasattr(g, "faces") or len(g.faces) == 0:
+            continue
+        v = trimesh.transformations.transform_points(np.asarray(g.vertices, dtype=np.float64), T)
+        v = np.column_stack([v[:, 0], -v[:, 2], v[:, 1]])
+        material = getattr(g.visual, "material", None)
+        name = str(getattr(material, "name", "") or "")
+        rgba = next((tuple(c) for key, c in (colours or {}).items() if key in name), None)
+        if rgba is None:
+            base = getattr(material, "baseColorFactor", None)
+            rgba = WHITE if base is None else tuple(round(float(c) / 255.0, 4) for c in base)
+        visual.setdefault(tuple(rgba), []).append((v, np.asarray(g.faces, dtype=np.int64)))
+    if not visual:
+        raise LibraryError(f"{path.name}: no meshes")
+    return {rgba: _merge(parts) for rgba, parts in visual.items()}, None
+
+
 def _merge(parts: list) -> tuple[np.ndarray, np.ndarray]:
     verts, faces, offset = [], [], 0
     for v, f in parts:
@@ -169,14 +252,26 @@ def _merge(parts: list) -> tuple[np.ndarray, np.ndarray]:
     return np.vstack(verts), np.vstack(faces)
 
 
-def convert(usd_path: Path, out_dir: Path, *, asset: str, meta: dict, seed: int = 0) -> dict:
-    """Write the package for one object. Returns its asset.json content."""
+def convert(src_path: Path, out_dir: Path, *, asset: str, meta: dict, height: float | None = None,
+            colours: dict | None = None, seed: int = 0) -> dict:
+    """Write the package for one object from a USD, glTF or GLB file. Returns its asset.json content.
+
+    height: scale the object uniformly to this height [m]; None keeps the source size."""
     import coacd
     import trimesh
 
-    visual, collision = read_usd(usd_path)
+    usd_path = src_path
+    if src_path.suffix.lower().startswith(".usd"):
+        visual, collision = read_usd(src_path)
+    else:
+        visual, collision = read_mesh_file(src_path, colours)
     everything = np.vstack([v for v, _ in visual.values()])
     lo, hi = everything.min(axis=0), everything.max(axis=0)
+    scale = 1.0 if height is None else float(height) / float(hi[2] - lo[2])
+    if scale != 1.0:
+        visual = {rgba: (v * scale, f) for rgba, (v, f) in visual.items()}
+        collision = None if collision is None else (collision[0] * scale, collision[1])
+        lo, hi = lo * scale, hi * scale
     shift = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
     extents = hi - lo
     if not 0.005 < extents.max() < 5.0:
@@ -213,7 +308,7 @@ def convert(usd_path: Path, out_dir: Path, *, asset: str, meta: dict, seed: int 
     info = {
         "_comment": "Written by parol6_learn.scene.library. Frame: z up, origin under the middle of the footprint, "
                     "resting on z = 0. Rigid: the source's joints are frozen at their default pose.",
-        "asset": asset, "extents": [round(float(e), 4) for e in extents], **meta,
+        "asset": asset, "extents": [round(float(e), 4) for e in extents], "scale": round(scale, 6), **meta,
         "source_sha256": hashlib.sha256(usd_path.read_bytes()).hexdigest(),
         "collision_from": "package collision meshes" if collision is not None else "visual meshes",
         "parts": parts,
@@ -222,28 +317,51 @@ def convert(usd_path: Path, out_dir: Path, *, asset: str, meta: dict, seed: int 
     return info
 
 
+def build(lib: str, asset_id: str) -> dict:
+    """Fetch one object and write its package under assets/library/<lib>/<id>/."""
+    out = LIBRARY / lib / asset_id
+    dropped = "meshes merged per material colour and decimated, textures dropped"
+    if lib == "projectsim":
+        ds, commit = PROJECTSIM["dataset"], PROJECTSIM["commit"]
+        return convert(fetch_projectsim(asset_id), out, asset=f"projectsim/{asset_id}", meta={
+            "source": f"https://huggingface.co/datasets/{ds}/tree/{commit}/{asset_id}",
+            "licence": PROJECTSIM["licence"], "credit": PROJECTSIM["credit"],
+            "changes": f"Converted from OpenUSD to STL: {dropped}, joints frozen, collision shapes replaced by "
+                       "convex hulls"})
+    table = {"polyhaven": POLYHAVEN, "nasa": NASA}[lib]
+    if asset_id not in table:
+        raise LibraryError(f"{asset_id!r} is not listed for {lib}; known: {sorted(table)}")
+    e = table[asset_id]
+    if lib == "polyhaven":
+        src = fetch_polyhaven(asset_id)
+        meta = {"source": f"https://polyhaven.com/a/{asset_id}", "licence": "CC0-1.0",
+                "credit": f"{e['name']} by {e['author']}, Poly Haven"}
+    else:
+        src = fetch_nasa(asset_id)
+        meta = {"source": e["page"], "licence": "Not copyrighted (NASA media usage guidelines)",
+                "credit": f"{e['name']} model courtesy of NASA (NASA 3D Resources). Use does not imply NASA "
+                          "endorsement"}
+    meta["changes"] = (f"Converted from glTF to STL: scaled to {e['height']} m tall, {dropped}, flat colours "
+                       "assigned, convex hulls added for collision")
+    return convert(src, out, asset=f"{lib}/{asset_id}", meta=meta, height=e["height"], colours=e["colours"])
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("library", choices=["projectsim"])
+    ap.add_argument("library", choices=["projectsim", "polyhaven", "nasa"])
     ap.add_argument("assets", nargs="+", help="asset ids, e.g. articulated_desk_lamp")
     args = ap.parse_args()
     failed = False
     for asset_id in args.assets:
         try:
-            usd = fetch_projectsim(asset_id)
-            ds, commit = PROJECTSIM["dataset"], PROJECTSIM["commit"]
-            info = convert(usd, LIBRARY / "projectsim" / asset_id, asset=f"projectsim/{asset_id}", meta={
-                "source": f"https://huggingface.co/datasets/{ds}/tree/{commit}/{asset_id}",
-                "licence": PROJECTSIM["licence"], "credit": PROJECTSIM["credit"],
-                "changes": "Converted from OpenUSD to STL: meshes merged per material colour and decimated, "
-                           "textures dropped, joints frozen, collision shapes replaced by convex hulls",
-            })
-        except (LibraryError, OSError, ValueError) as e:
+            info = build(args.library, asset_id)
+        except (LibraryError, OSError, ValueError, KeyError) as e:
             print(f"FAIL  {asset_id}: {e}")
             failed = True
             continue
+        folder = LIBRARY / args.library / asset_id
         n_hull = sum(p["collide"] for p in info["parts"])
-        size = sum((LIBRARY / "projectsim" / asset_id / p["file"]).stat().st_size for p in info["parts"]) / 1e6
+        size = sum((folder / p["file"]).stat().st_size for p in info["parts"]) / 1e6
         print(f"ok    {asset_id}: {info['extents']} m, {len(info['parts']) - n_hull} visual parts, {n_hull} hulls, "
               f"{size:.2f} MB")
     return 1 if failed else 0

@@ -1,0 +1,98 @@
+{
+  "_comment": "Written by parol6_learn.scene.library. Frame: z up, origin under the middle of the footprint, resting on z = 0. Rigid: the source's joints are frozen at their default pose.",
+  "asset": "nasa/saturn_v",
+  "extents": [
+    0.1163,
+    0.1163,
+    0.75
+  ],
+  "scale": 0.057751,
+  "source": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Saturn%20V",
+  "licence": "Not copyrighted (NASA media usage guidelines)",
+  "credit": "Saturn V model courtesy of NASA (NASA 3D Resources). Use does not imply NASA endorsement",
+  "changes": "Converted from glTF to STL: scaled to 0.75 m tall, meshes merged per material colour and decimated, textures dropped, flat colours assigned, convex hulls added for collision",
+  "source_sha256": "6c44497bce54ee0b09d0edb8e33a6f484762a320dab1c54b383e434f5bba06b5",
+  "collision_from": "visual meshes",
+  "parts": [
+    {
+      "file": "visual_0.stl",
+      "rgba": [
+        0.498,
+        0.498,
+        0.498,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "visual_1.stl",
+      "rgba": [
+        0.6196,
+        0.6196,
+        0.6196,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "visual_2.stl",
+      "rgba": [
+        0.92,
+        0.92,
+        0.92,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "visual_3.stl",
+      "rgba": [
+        0.8392,
+        0.8078,
+        0.7765,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "visual_4.stl",
+      "rgba": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "visual_5.stl",
+      "rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "visual_6.stl",
+      "rgba": [
+        0.8784,
+        0.7882,
+        0.6667,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "hull_000.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_001.stl",
+      "collide": true,
+      "visible": false
+    }
+  ]
+}

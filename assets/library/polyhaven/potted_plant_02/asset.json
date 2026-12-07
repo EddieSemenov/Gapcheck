@@ -1,0 +1,98 @@
+{
+  "_comment": "Written by parol6_learn.scene.library. Frame: z up, origin under the middle of the footprint, resting on z = 0. Rigid: the source's joints are frozen at their default pose.",
+  "asset": "polyhaven/potted_plant_02",
+  "extents": [
+    0.4168,
+    0.3908,
+    0.5
+  ],
+  "scale": 0.594404,
+  "source": "https://polyhaven.com/a/potted_plant_02",
+  "licence": "CC0-1.0",
+  "credit": "Potted Plant 02 by Rico Cilliers, Poly Haven",
+  "changes": "Converted from glTF to STL: scaled to 0.5 m tall, meshes merged per material colour and decimated, textures dropped, flat colours assigned, convex hulls added for collision",
+  "source_sha256": "c533dcce0d1aa4379eb7db04601a04983f8df2422b28578de922655a416e64a9",
+  "collision_from": "visual meshes",
+  "parts": [
+    {
+      "file": "visual_0.stl",
+      "rgba": [
+        0.45,
+        0.33,
+        0.25,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "visual_1.stl",
+      "rgba": [
+        0.2,
+        0.42,
+        0.18,
+        1.0
+      ],
+      "collide": false
+    },
+    {
+      "file": "hull_000.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_001.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_002.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_003.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_004.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_005.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_006.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_007.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_008.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_009.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_010.stl",
+      "collide": true,
+      "visible": false
+    },
+    {
+      "file": "hull_011.stl",
+      "collide": true,
+      "visible": false
+    }
+  ]
+}
