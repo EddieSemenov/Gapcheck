@@ -17,13 +17,10 @@ First task family: 3D-printable tabletop tasks, starting with chess-piece pick a
 | PAROL6 MuJoCo model, MSG gripper, `msg_camera` | `Source-Robotics/robot_descriptions` v2.19.1, `mujoco/parol6/` | CC BY 4.0 | Vendor into `assets/parol6/` with attribution |
 | Eddie's Reality Check policy | `EddieSemenov/cre-a-team-policy` | Eddie's own (its `rc_sdk/`, `scripts/`, `examples/` are the organisers') | Port `policy/kin.py`, camera geometry, act-loop structure |
 | Eddie's SmolVLA prep | `~/hackathons/aiengine-nov26` | Eddie's own | Port safety filter, adapter, fine-tune pipeline. Read-only |
-| CAP policy code | `ZidongChen25/CAP` (`policy13/`, `policy/`) | MIT | May adapt with attribution |
-| Organisers' engine, runner, SDK (`rc_engine`, `rc_runner`, `rc_sdk`) | inside CAP and DAVE | No licence stated | Design reference only. Re-implement, do not copy |
-| DAVE | `termvato/DAVE`, `termvato/dave-policy` | `dave-policy`: all rights reserved, and its licence names AI coding agents and use as reference data as forbidden. `DAVE`: no licence file, same team and overlapping code | Off limits. Do not open, copy from or model code on either repo |
+| Other Reality Check teams' repositories and the organisers' engine, runner and SDK | not listed here | Mixed, several all rights reserved | Do not open or copy from any of them. Re-implement from the idea |
 | Desk objects (lamp, mug, stapler, ...) | Hugging Face dataset `projectsim/simready-assets`, pinned commit | CC BY 4.0, credit "projectsim by Kaedim" | Convert with `scene/library.py` into `assets/library/projectsim/` with attribution. Raw downloads stay in `runs/asset_cache/` |
 | Plant | Poly Haven models (`polyhaven.com`) | CC0 | Convert with `scene/library.py` into `assets/library/polyhaven/`; credit given though not required |
 | Rocket | `nasa/NASA-3D-Resources` on GitHub | Not copyrighted; credit NASA, no endorsement, insignia not free | Convert geometry only into `assets/library/nasa/`; never include the textures |
-| botanical mews | `krishnanefx/reality-check-hack-2026` | All rights reserved, fingerprinted | Ideas only. Never copy code |
 
 When in doubt about a source, re-implement from the idea and say where the idea came from.
 
