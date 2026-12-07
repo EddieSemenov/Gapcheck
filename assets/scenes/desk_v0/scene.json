@@ -4,7 +4,7 @@
   "floor": {
     "texture": "wood_floor.png",
     "tile": 1.44,
-    "source": "Procedural dark wood boards from parol6_learn.scene.textures (seed 0). Looks only; not Eddie's real floor"
+    "source": "Procedural dark wood boards from parol6_manipulation.scene.textures (seed 0). Looks only; not Eddie's real floor"
   },
   "geoms": [
     {

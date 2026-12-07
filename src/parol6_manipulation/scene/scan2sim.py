@@ -1,6 +1,6 @@
 """Turn a phone LiDAR scan of the desk into a scene the env can load (same format as assets/scenes/desk_v0).
 
-    PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.scan2sim <mesh> [--name desk_scan] [--check]
+    PYTHONPATH=src .venv/bin/python -m parol6_manipulation.scene.scan2sim <mesh> [--name desk_scan] [--check]
 
 Steps:
   1. load the mesh; refuse it if its size says it is not in metres
@@ -34,8 +34,8 @@ from pathlib import Path
 
 import numpy as np
 
-from parol6_learn.sim.model import REPO
-from parol6_learn.sim.scene import ROOM_FILE, SCENES
+from parol6_manipulation.sim.model import REPO
+from parol6_manipulation.sim.scene import ROOM_FILE, SCENES
 
 MIN_EXTENT, MAX_EXTENT = 0.5, 30.0  # m; a desk scan outside this range is not in metres
 N_SAMPLES = 300_000
@@ -456,7 +456,7 @@ def convert(mesh_path: str | Path, out_dir: str | Path, *, room: dict | None = N
               up_axis=up_name, walls=len(walls), hulls=len(hulls), collision_geoms=len(geoms) - 1,
               visual_faces=len(vf))
     (out_dir / "scene.json").write_text(json.dumps({
-        "_comment": "Written by parol6_learn.scene.scan2sim from a phone scan. Room frame of configs/room.json. "
+        "_comment": "Written by parol6_manipulation.scene.scan2sim from a phone scan. Room frame of configs/room.json. "
                     "Do not edit by hand; re-run the converter.",
         "source": "scan", "scan_file": Path(mesh_path).name, "fit": fit.__dict__,
         "floor_z": floor_z, "geoms": geoms}, indent=2) + "\n")
@@ -518,7 +518,7 @@ def main() -> int:
     print(f"{'FAIL' if problems else 'PASS'}  scan against tape")
     for p in problems:
         print(f"      {p}")
-    from parol6_learn.sim import check_scene
+    from parol6_manipulation.sim import check_scene
     model, info, warns = check_scene.build(args.name)
     checks = [("load", lambda: check_scene.check_load(args.name, model, info, warns)),
               ("clearance", lambda: check_scene.check_clearance(model))]

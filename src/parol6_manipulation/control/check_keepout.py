@@ -1,6 +1,6 @@
 """S3 check: the Cartesian keep-out keeps the arm off the scene without getting in the baseline's way.
 
-    PYTHONPATH=src .venv/bin/python -m parol6_learn.control.check_keepout [--out runs/s3] [--no-eval]
+    PYTHONPATH=src .venv/bin/python -m parol6_manipulation.control.check_keepout [--out runs/s3] [--no-eval]
 
 Uses the "keepout" settings in configs/parol6_limits.json whether or not they are enabled there.
 Checks (each prints PASS or FAIL; exit code 1 if any fails):
@@ -24,15 +24,15 @@ from pathlib import Path
 
 import numpy as np
 
-from parol6_learn.control.keepout import LIMITS_FILE, Keepout
-from parol6_learn.control.safety import Limits, SafetyFilter
-from parol6_learn.eval.runner import CLIP_WARN_FRACTION, run_eval
-from parol6_learn.policy.estimator import OracleEstimator
-from parol6_learn.policy.scripted import ScriptedPolicy
-from parol6_learn.sim.chess import READY_Q, ChessEnv, load_tasks
-from parol6_learn.sim.env import DT, Action, Task
-from parol6_learn.sim.model import ARM_BODIES, REPO
-from parol6_learn.sim.scene import PREFIX
+from parol6_manipulation.control.keepout import LIMITS_FILE, Keepout
+from parol6_manipulation.control.safety import Limits, SafetyFilter
+from parol6_manipulation.eval.runner import CLIP_WARN_FRACTION, run_eval
+from parol6_manipulation.policy.estimator import OracleEstimator
+from parol6_manipulation.policy.scripted import ScriptedPolicy
+from parol6_manipulation.sim.chess import READY_Q, ChessEnv, load_tasks
+from parol6_manipulation.sim.env import DT, Action, Task
+from parol6_manipulation.sim.model import ARM_BODIES, REPO
+from parol6_manipulation.sim.scene import PREFIX
 
 SEEDS = (0, 1, 2, 3, 4)
 STEPS = 2000  # control steps per seed (100 s)

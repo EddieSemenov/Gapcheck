@@ -15,7 +15,7 @@ from dataclasses import dataclass
 import mujoco
 import numpy as np
 
-from parol6_learn.sim.model import ARM_JOINTS, CAMERA, TCP_SITE, load_model
+from parol6_manipulation.sim.model import ARM_JOINTS, CAMERA, TCP_SITE, load_model
 
 DOWN = np.array([0.0, 0.0, -1.0])
 

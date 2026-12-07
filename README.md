@@ -1,4 +1,4 @@
-# parol6-learn
+# parol6-manipulation
 
 A learning stack for the [PAROL6](https://github.com/Source-Robotics/PAROL6-Desktop-robot-arm) 6-DOF desktop arm with the
 MSG gripper and its gripper camera: a MuJoCo simulation, an eval harness, a scripted pick-and-place baseline, and
@@ -28,6 +28,7 @@ colour, the wood floor and the desk legs are for looks and are not measured.*
 | M4 | Hardware trials | Not started. Run by Eddie only |
 | M5 | Learned (VLA) policies side by side | Not started |
 | S4, S5 | Camera realism, real-to-sim camera check | Waiting on M2 and on a real photo |
+| R1, R2 | RAX agent exploration, in a separate repository | Not started. See PLAN.md |
 
 `PLAN.md` has the full plan, the pass criteria and the measured results for each finished milestone.
 
@@ -70,22 +71,22 @@ Run everything through `.venv/bin/python`. The package is not installed into the
 .venv/bin/python -m pytest -q
 
 # M0: the robot model loads, holds still under gravity compensation, renders one camera frame
-MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_model
+MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_manipulation.sim.check_model
 
 # M1: scripted baseline on the dev seeds; --check applies the pass criteria and runs twice for determinism
-PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --policy scripted --bank dev --check
+PYTHONPATH=src .venv/bin/python -m parol6_manipulation.eval.run --policy scripted --bank dev --check
 
 # M1: how success falls as pose noise grows (mm, sigma per axis); this sets the perception target
-PYTHONPATH=src .venv/bin/python -m parol6_learn.eval.run --bank dev --sweep 0,2,3,4,5,10
+PYTHONPATH=src .venv/bin/python -m parol6_manipulation.eval.run --bank dev --sweep 0,2,3,4,5,10
 
 # S1: the desk scene loads, the arm is clear of it, the baseline still works in it; writes runs/s1/*.png
-MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_learn.sim.check_scene desk_v0
+MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_manipulation.sim.check_scene desk_v0
 
 # S3: random commands never breach the keep-out; baseline with it off and on
-PYTHONPATH=src .venv/bin/python -m parol6_learn.control.check_keepout
+PYTHONPATH=src .venv/bin/python -m parol6_manipulation.control.check_keepout
 
 # S2: turn a phone scan (in metres) into a scene and check it against the tape values
-PYTHONPATH=src .venv/bin/python -m parol6_learn.scene.scan2sim <mesh> --name desk_scan --check
+PYTHONPATH=src .venv/bin/python -m parol6_manipulation.scene.scan2sim <mesh> --name desk_scan --check
 ```
 
 Each check prints `PASS` or `FAIL` per part and exits non-zero on failure. Results go to `runs/`, which is not
@@ -100,10 +101,11 @@ assets/
   scenes/desk_v0/       the desk as boxes and cylinders, in the room frame
 configs/
   parol6_limits.json    joint limits, and the keep-out settings (off by default)
+  firmware_joint_map.json  MJCF to PAROL commander joint mapping and firmware limits (data only)
   room.json             desk measurements, arm base pose, and where each number came from
   seed_banks.json       dev seeds (free to tune on) and heldout seeds (reported numbers only)
   tasks.json            task definitions
-src/parol6_learn/
+src/parol6_manipulation/
   sim/
     model.py            the one place the robot model is built; adds our fixes on top of the vendored file
     env.py              what every env and policy agree on: Action, Observation, Env

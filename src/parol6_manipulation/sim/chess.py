@@ -23,11 +23,11 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from parol6_learn.sim.env import DT, Action, Observation, StepResult, Task
-from parol6_learn.sim.model import (
+from parol6_manipulation.sim.env import DT, Action, Observation, StepResult, Task
+from parol6_manipulation.sim.model import (
     ARM_ACTUATORS, ARM_JOINTS, CAMERA, DEFAULT_GRIP_FORCE, FINGER_JOINTS, FINGER_TRAVEL, GRIPPER_ACTUATOR, REPO, TCP_SITE, load_spec,
 )
-from parol6_learn.sim.scene import BasePose, add_scene
+from parol6_manipulation.sim.scene import BasePose, add_scene
 
 N_SQUARES = 6
 SQUARE = 0.028

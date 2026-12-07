@@ -10,7 +10,7 @@ Licence: [Creative Commons Attribution 4.0 International](https://creativecommon
 Objects taken: `articulated_desk_lamp`, `hinged_pencil_case`, `laptop_computer`, `mug`, `over_ear_headphones`,
 `stapler`.
 
-Changes: converted from OpenUSD to STL by `src/parol6_learn/scene/library.py`. Meshes are merged per material
+Changes: converted from OpenUSD to STL by `src/parol6_manipulation/scene/library.py`. Meshes are merged per material
 colour and decimated, textures are dropped, joints are frozen at their default pose, and the collision shapes
 are replaced by convex hulls. Each object's `asset.json` records its source URL and the checksum of the USD file
 it was converted from.

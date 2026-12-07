@@ -12,9 +12,9 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 
-from parol6_learn.control.safety import SafetyFilter
-from parol6_learn.policy.base import Policy
-from parol6_learn.sim.env import DT, MAX_CHUNK, Action, Env, Task
+from parol6_manipulation.control.safety import SafetyFilter
+from parol6_manipulation.policy.base import Policy
+from parol6_manipulation.sim.env import DT, MAX_CHUNK, Action, Env, Task
 
 LIFT_MIN = 0.010  # m: the pawn rose at least this much at some point => it was grasped and lifted
 CLIP_WARN_FRACTION = 0.05

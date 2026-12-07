@@ -15,16 +15,16 @@ from typing import Generator
 
 import numpy as np
 
-from parol6_learn.control import motion
-from parol6_learn.control.kinematics import DOWN, Kinematics
-from parol6_learn.control.safety import Limits, keepout_from_config
-from parol6_learn.policy.base import Policy
-from parol6_learn.policy.estimator import Estimator, OracleEstimator, SceneEstimate
-from parol6_learn.sim.chess import (
+from parol6_manipulation.control import motion
+from parol6_manipulation.control.kinematics import DOWN, Kinematics
+from parol6_manipulation.control.safety import Limits, keepout_from_config
+from parol6_manipulation.policy.base import Policy
+from parol6_manipulation.policy.estimator import Estimator, OracleEstimator, SceneEstimate
+from parol6_manipulation.sim.chess import (
     BOARD_THICKNESS, PAWN_HEIGHT, PAWN_RADIUS, POS_TOL, READY_Q, SQUARE, parse_square, square_centre,
 )
-from parol6_learn.sim.env import DT, MAX_CHUNK, Action, Observation
-from parol6_learn.sim.model import FINGER_TRAVEL
+from parol6_manipulation.sim.env import DT, MAX_CHUNK, Action, Observation
+from parol6_manipulation.sim.model import FINGER_TRAVEL
 
 MAX_ATTEMPTS = 3
 # TCP heights above the table. The fingertips reach 11 mm below the TCP.

@@ -10,9 +10,9 @@ import pytest
 trimesh = pytest.importorskip("trimesh")
 pytest.importorskip("coacd")
 
-from parol6_learn.scene import scan2sim  # noqa: E402
-from parol6_learn.sim import scene  # noqa: E402
-from parol6_learn.sim.model import load_spec  # noqa: E402
+from parol6_manipulation.scene import scan2sim  # noqa: E402
+from parol6_manipulation.sim import scene  # noqa: E402
+from parol6_manipulation.sim.model import load_spec  # noqa: E402
 
 ROOM = {
     "desk": {"width": 1.0, "depth": 0.5, "height": 0.75, "top_thickness": 0.015},
