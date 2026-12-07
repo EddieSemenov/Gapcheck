@@ -51,13 +51,15 @@ runs/                 results, checkpoints, datasets (git-ignored)
   Convert degrees or motor steps only at an external boundary, in one named place.
 - Joint order and names follow the MJCF: `base_joint`, `shoulder_joint`, `elbow_joint`, `wrist_1_joint`,
   `wrist_2_joint`, `wrist_3_joint`.
-- Sim joint ranges [rad]: base ±1.7, shoulder −0.98..1.0, elbow −1.3..2.0, wrist_1 ±2.0, wrist_2 ±2.1,
-  wrist_3 unlimited in the MJCF (±3.1 in the URDF).
+- Joint limits [rad], used by the env, the safety filter and IK (`configs/parol6_limits.json`): base ±1.7,
+  shoulder −0.96..1.0, elbow −1.2589..1.8826, wrist_1 ±1.8407, wrist_2 ±1.5707, wrist_3 ±3.1. These are the MJCF
+  ranges clamped to the firmware range. The MJCF itself is wider (shoulder −0.98, elbow −1.3..2.0, wrist_1 ±2.0,
+  wrist_2 ±2.1, wrist_3 unlimited); `control/kinematics.py` intersects the two.
 - The PAROL commander firmware uses different joint zeros and ranges than the MJCF. Sim code uses MJCF
   conventions only. The mapping numbers (sign, offset, firmware limits, standby) are data in
   `configs/firmware_joint_map.json`: firmware = sign * mjcf + offset, in radians. Code that applies them to the
-  real arm lives in `hardware/` and nowhere else. The sim range is wider than the firmware range on four joints
-  (listed in that file and checked by `tests/test_firmware_map.py`); don't rely on that extra range.
+  real arm lives in `hardware/` and nowhere else. `tests/test_firmware_map.py` fails if the sim limits ever go
+  outside the firmware range again.
 - Gripper: the MJCF actuator takes metres, 0 = open, −0.0525 = closed (52.5 mm travel per finger). Policies see
   a normalised value in [0, 1], 0 = open, 1 = closed; the conversion is in one place.
 - Control runs at 20 Hz. An action is a joint delta for the six arm joints plus an absolute gripper target.

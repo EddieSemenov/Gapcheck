@@ -140,8 +140,9 @@ What I prepare
   (2026-12-07): `configs/firmware_joint_map.json` lists them and `tests/test_firmware_map.py` recomputes them.
   The sim allows more range than the firmware on shoulder (0.02 rad low side), elbow (0.04 / 0.12), wrist_1
   (0.16 each side) and wrist_2 (0.53 each side). The scripted baseline stays inside the firmware range on the
-  dev bank; its closest approach is wrist_2 at -1.367 against -1.571. Open: clamp `configs/parol6_limits.json`
-  to the firmware range, or keep the sim range and clamp only in `hardware/`.
+  dev bank; its closest approach is wrist_2 at -1.367 against -1.571. Decided 2026-12-07: `configs/parol6_limits.json`
+  is clamped to the firmware range (rounded inward to 1e-4 rad), and IK now uses the same limits. M1, S1 and S3
+  give the same results as before (M1: 20/20, median error 0.4 mm, no clipped steps).
 - Joint mapping (2026-12-07): firmware = mjcf + [0, -pi/2, pi, 0, 0, pi], all signs +1, fitted from the
   official API's URDF against the vendored MJCF. The commander standby pose is the MJCF zero pose with the base
   turned +pi/2. Check on the arm before trusting it: jog each joint from standby and compare against the sim.

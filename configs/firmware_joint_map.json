@@ -17,11 +17,7 @@
   "microsteps": 32,
   "gear_ratio": [6.4, 20.0, 18.0952381, 4.0, 4.0, 10.0],
   "sim_outside_firmware": {
-    "_comment": "Sim range (configs/parol6_limits.json) that the firmware refuses, in MJCF radians: [low_side, high_side] of each joint. tests/test_firmware_map.py recomputes these. The scripted baseline stays inside the firmware range on the dev bank (wrist_2 reaches -1.367); other policies may not.",
-    "shoulder_joint": [0.020, 0.0],
-    "elbow_joint": [0.041, 0.117],
-    "wrist_1_joint": [0.159, 0.159],
-    "wrist_2_joint": [0.529, 0.529]
+    "_comment": "Sim range (configs/parol6_limits.json) that the firmware refuses, in MJCF radians: [low_side, high_side] of each joint. tests/test_firmware_map.py recomputes these. Empty since 2026-12-07, when the sim limits were clamped to the firmware range. Before that the MJCF allowed more on shoulder (0.02 low), elbow (0.04 / 0.12), wrist_1 (0.16) and wrist_2 (0.53 each side)."
   },
   "tcp_note": "The API's MSG TCP and this repo's tcp_link differ by a constant 11.9 mm. Settle which one matches the real jaws before using API Cartesian moves (move_l, pose targets) with the MSG fitted."
 }
