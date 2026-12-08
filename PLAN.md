@@ -60,7 +60,7 @@ pick-and-place and comes after M3 as a second family.
 
 ## M0: PAROL6 MJCF loads and is stable (done 2026-12-02)
 
-Result: `MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_manipulation.sim.check_model` passes on MuJoCo 4.1.0.
+Result: `MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m vaucanson.sim.check_model` passes on MuJoCo 4.1.0.
 
 - The shipped model has a permanent 9.3 mm collision between the base mesh and the shoulder mesh: its contact
   exclusion names `world`, but the mesh belongs to the fixed body `base_link`. The loader adds the missing
@@ -79,7 +79,7 @@ Work
 - Vendor `mujoco/parol6/` (MSG, solid jaws) unmodified into `assets/parol6/` with licence and attribution.
 - Model check script.
 
-Runnable check: `.venv/bin/python -m parol6_manipulation.sim.check_model`
+Runnable check: `.venv/bin/python -m vaucanson.sim.check_model`
 - Loads with no compiler warnings; 6 arm joints, 2 coupled finger joints, 7 actuators; joint ranges match the
   values in CLAUDE.md.
 - Zero-torque test: actuation disabled, 5 s from the `home` and `parked` keyframes and 10 random in-limit
@@ -96,7 +96,7 @@ Runnable check: `.venv/bin/python -m parol6_manipulation.sim.check_model`
 
 ## M1: eval harness runs on the PAROL6 MJCF with a scripted baseline (done 2026-12-02)
 
-Result: `PYTHONPATH=src .venv/bin/python -m parol6_manipulation.eval.run --policy scripted --bank dev --check` passes.
+Result: `PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --policy scripted --bank dev --check` passes.
 
 - Scene: 6x6 board of 28 mm squares centred 0.21 m in front of the base (sized from a reach map: pointing
   straight down, the gripper covers a disc of about 0.31 m radius), cylinder pawn 14 mm x 40 mm, 8 g.
@@ -128,7 +128,7 @@ Work
 - Episode runner with named seed banks (`dev`, `heldout`), Wilson 95% intervals, a failure label per episode
   (IK, grasp, placement, timeout, limit), and a perception-noise option that perturbs the ground-truth poses.
 
-Runnable check: `.venv/bin/python -m parol6_manipulation.eval.run --policy scripted --bank dev`
+Runnable check: `.venv/bin/python -m vaucanson.eval.run --policy scripted --bank dev`
 - Completes every task and seed, writes `runs/m1/eval_results.json`.
 - A second run gives identical state hashes and results.
 - Scripted baseline succeeds on at least 90% of episodes; safety-clipped steps below 5%.
@@ -144,7 +144,7 @@ Work
   the baseline misses the target.
 - Evaluation on held-out scenes with Hungarian matching.
 
-Runnable check: `.venv/bin/python -m parol6_manipulation.perception.eval`
+Runnable check: `.venv/bin/python -m vaucanson.perception.eval`
 - Reports per piece: detection rate, position error (mm), yaw error (degrees), class accuracy, false
   positives; median, 90th percentile and maximum. Writes `runs/m2/pose_error.json`.
 - Pass: median position error below the noise level at which M1's baseline keeps 90% success.
@@ -155,7 +155,7 @@ Work
 - Scripted policy runs on the M2 estimate instead of ground truth. No privileged state reaches the policy.
 - Wrist-camera refinement before grasp and a placement check after release.
 
-Runnable check: `.venv/bin/python -m parol6_manipulation.eval.run --policy scripted-vision --bank heldout`
+Runnable check: `.venv/bin/python -m vaucanson.eval.run --policy scripted-vision --bank heldout`
 - Success rate per task with a 95% Wilson interval, next to the privileged baseline on the same seeds, with
   failures split into perception, planning, grasp and placement.
 - "Held-out" means seeds and task variants that were never used while tuning. Until `~/parol6-sealed` exists
@@ -185,7 +185,7 @@ What I prepare
 - A camera check that compares a real gripper-camera photo with the sim render at the same joint pose.
 - Pre-trial checklist: speed scaling, clear workspace, e-stop within reach.
 
-Runnable check (Eddie): N trials per task on the arm; `.venv/bin/python -m parol6_manipulation.eval.report <logs>`
+Runnable check (Eddie): N trials per task on the arm; `.venv/bin/python -m vaucanson.eval.report <logs>`
 prints sim versus real success rate and placement error.
 
 ## M5: VLA side-by-side in sim
@@ -199,7 +199,7 @@ Work
   pipeline is already written), then pi0 or pi0.5, OpenVLA, GR00T and FLUX 3 Action as compute allows.
 - Same seeds, same episode budget, same camera for every model.
 
-Runnable check: `.venv/bin/python -m parol6_manipulation.eval.run --policy <each> --bank heldout`
+Runnable check: `.venv/bin/python -m vaucanson.eval.run --policy <each> --bank heldout`
 - One table: success rate with interval, placement error, time to finish, inference latency, training cost,
   for each model and for the scripted-vision policy.
 
@@ -235,7 +235,7 @@ Approvals needed before S2 (hard rule 3): `trimesh` (mesh loading and plane fitt
 
 ### S1: desk scene from tape measurements (done 2026-12-06, on placeholder measurements)
 
-Result: `MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_manipulation.sim.check_scene desk_v0` passes.
+Result: `MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m vaucanson.sim.check_scene desk_v0` passes.
 
 - Scripted baseline on the dev bank: 20/20 with the desk scene and 20/20 without, same median error and time.
 - Nearest arm-to-scene distance: 61 mm at `home`, 45 mm at `parked` (both to the desk top).
@@ -257,7 +257,7 @@ Result: `MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_manipulation.si
 
 - `assets/scenes/desk_v0/`: desk top, wall behind, monitor, shelf and anything within 0.5 m of the base, as boxes and cylinders measured with a tape. `configs/room.json`: dimensions, the arm base pose on the desk, and the source of each value.
 - `sim/scene.py`: `add_scene(spec, scene_dir, base_pose)` adds static geoms named `env_*`. `ChessEnv` takes an optional scene. Default behaviour, and every existing test, stays unchanged.
-- Runnable check: `PYTHONPATH=src .venv/bin/python -m parol6_manipulation.sim.check_scene desk_v0`
+- Runnable check: `PYTHONPATH=src .venv/bin/python -m vaucanson.sim.check_scene desk_v0`
   - Loads with no warnings. No contact between the arm and `env_*` geoms at `home`, `parked` and over a 5 s settle.
   - The M1 scripted baseline with the scene still scores within its dev-bank interval (same seeds).
   - Renders one `msg_camera` frame and one overview frame to `runs/s1/`.
@@ -283,14 +283,14 @@ on that synthetic mesh, where it passes; it still needs a scan of the real desk.
 
 - Input: a mesh exported from a phone LiDAR scan app (try Scaniverse and Polycam on the desk, and keep whichever measures the desk height closer to tape).
 - `scene/scan2sim.py`: load the mesh, reject it if it isn't in metres, gravity-align with a RANSAC floor or desk plane, fit the desk top and walls as boxes, decompose clutter within 0.6 m of the base into CoACD hulls (capped count), drop the rest, and write the same format as `desk_v0`. Keep a decimated visual mesh with no contacts (`contype=0`).
-- Runnable check: `PYTHONPATH=src .venv/bin/python -m parol6_manipulation.scene.scan2sim <mesh> --check`
+- Runnable check: `PYTHONPATH=src .venv/bin/python -m vaucanson.scene.scan2sim <mesh> --check`
   - Desk height within 10 mm and desk edge yaw within 2° of the tape values in `room.json`.
   - Fewer than 150 collision geoms. Passes the S1 checks.
   - A unit test on a synthetic mesh with known planes (no scan file in the test suite).
 
 ### S3: keep-out in the safety layer (done 2026-12-06, on the placeholder desk scene)
 
-Result: `PYTHONPATH=src .venv/bin/python -m parol6_manipulation.control.check_keepout` passes.
+Result: `PYTHONPATH=src .venv/bin/python -m vaucanson.control.check_keepout` passes.
 
 - 10,000 random-target commands through the filter: none breaches the keep-out (it braked on 5,415 steps); the
   same targets without it breach on 3,183. Stepped in the simulator: no arm-to-scene contact in 10,000 steps.

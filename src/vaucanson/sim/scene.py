@@ -27,7 +27,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from parol6_manipulation.sim.model import REPO
+from vaucanson.sim.model import REPO
 
 SCENES = REPO / "assets" / "scenes"
 LIBRARY = REPO / "assets" / "library"  # converted objects from asset libraries (see scene/library.py)
@@ -109,7 +109,7 @@ def _asset_geoms(g: dict, name: str, where: str) -> list[SceneGeom]:
         raise SceneError(f"{where}: 'asset' must be '<library>/<id>', got {ref!r}")
     folder = LIBRARY / ref
     if not (folder / "asset.json").is_file():
-        raise SceneError(f"{where}: no converted asset at {folder}; run parol6_manipulation.scene.library first")
+        raise SceneError(f"{where}: no converted asset at {folder}; run vaucanson.scene.library first")
     pos = _numbers(g, "pos", 3, where)
     if max(abs(p) for p in pos) > MAX_EXTENT:
         raise SceneError(f"{where}: position exceeds {MAX_EXTENT} m; is the scene in metres?")

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from parol6_manipulation.sim import check_model as cm
+from vaucanson.sim import check_model as cm
 
 VENDORED = cm.SCENE.parent
 

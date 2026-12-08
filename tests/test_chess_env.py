@@ -3,11 +3,11 @@
 import numpy as np
 import pytest
 
-from parol6_manipulation.eval.runner import run_episode, wilson
-from parol6_manipulation.policy.estimator import OracleEstimator
-from parol6_manipulation.policy.scripted import PlanFailure, ScriptedPolicy, parse_instruction
-from parol6_manipulation.sim import chess
-from parol6_manipulation.sim.env import Action, Task
+from vaucanson.eval.runner import run_episode, wilson
+from vaucanson.policy.estimator import OracleEstimator
+from vaucanson.policy.scripted import PlanFailure, ScriptedPolicy, parse_instruction
+from vaucanson.sim import chess
+from vaucanson.sim.env import Action, Task
 
 
 @pytest.fixture(scope="module")

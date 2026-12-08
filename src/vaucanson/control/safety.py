@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Literal
 import numpy as np
 
 if TYPE_CHECKING:
-    from parol6_manipulation.control.keepout import Keepout
+    from vaucanson.control.keepout import Keepout
 
 LIMITS_FILE = Path(__file__).resolve().parents[3] / "configs" / "parol6_limits.json"
 
@@ -32,7 +32,7 @@ def keepout_from_config(path: Path = LIMITS_FILE) -> "Keepout | None":
     c = json.loads(Path(path).read_text()).get("keepout")
     if not c or not c.get("enabled"):
         return None
-    from parol6_manipulation.control.keepout import Keepout  # only needed, and only imports MuJoCo, when enabled
+    from vaucanson.control.keepout import Keepout  # only needed, and only imports MuJoCo, when enabled
     return Keepout.from_config(path)
 
 

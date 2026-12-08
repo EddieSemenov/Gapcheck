@@ -1,5 +1,5 @@
 {
-  "_comment": "Written by parol6_manipulation.scene.library. Frame: z up, origin under the middle of the footprint, resting on z = 0. Rigid: the source's joints are frozen at their default pose.",
+  "_comment": "Written by vaucanson.scene.library. Frame: z up, origin under the middle of the footprint, resting on z = 0. Rigid: the source's joints are frozen at their default pose.",
   "asset": "projectsim/laptop_computer",
   "extents": [
     0.35,

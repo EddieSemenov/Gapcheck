@@ -3,9 +3,9 @@
 import numpy as np
 import pytest
 
-from parol6_manipulation.control import motion
-from parol6_manipulation.control.kinematics import DOWN, Kinematics, rotation_error, topdown_rotation
-from parol6_manipulation.control.safety import Limits, SafetyFilter, filter_trajectory
+from vaucanson.control import motion
+from vaucanson.control.kinematics import DOWN, Kinematics, rotation_error, topdown_rotation
+from vaucanson.control.safety import Limits, SafetyFilter, filter_trajectory
 
 DT = 0.05
 

@@ -1,4 +1,4 @@
-# parol6-manipulation
+# Vaucanson RSR (repository vaucanson-rsr, package vaucanson)
 
 Lines marked TBD are placeholders, not working commands.
 
@@ -32,7 +32,7 @@ assets/tasks/         task scenes and printable part models
 assets/library/       objects converted from asset libraries (visual meshes, collision hulls, attribution)
 assets/scenes/        static surroundings (desk, walls) in a room frame; base pose and tape values in configs/room.json
 configs/              limits, tasks, seed banks, variation profiles
-src/parol6_manipulation/
+src/vaucanson/
   sim/                Env protocol, MuJoCo envs, model checks, rendering, seeded variation
   control/            safety filter, kinematics and IK, motion timing
   eval/               episode runner, metrics, seed banks, failure labels
@@ -103,7 +103,7 @@ This machine is WSL2 with an RTX 4080 (16 GB). EGL here is Mesa llvmpipe, i.e. s
 (measured in M0: about 45 ms per `msg_camera` frame at either 1280x720 or 640x360). It works; it is slow for
 large rendered datasets. Ask before switching backend.
 
-Always build the model through `parol6_manipulation.sim.model` (`load_spec`, `load_model`), never straight from the XML: it adds a
+Always build the model through `vaucanson.sim.model` (`load_spec`, `load_model`), never straight from the XML: it adds a
 contact exclusion between `base_link` and `shoulder_link` that the shipped file is missing (see
 `assets/parol6/VENDORED.md` and the M0 notes in PLAN.md).
 
@@ -113,13 +113,13 @@ Working now:
 
 ```bash
 .venv/bin/python -m pytest -q                                                                # fast tests, no rendering
-MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_manipulation.sim.check_model                # M0
-PYTHONPATH=src .venv/bin/python -m parol6_manipulation.eval.run --policy scripted --bank dev --check # M1
-PYTHONPATH=src .venv/bin/python -m parol6_manipulation.eval.run --bank dev --sweep 0,2,3,4,5,10      # pose-noise sweep
-MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_manipulation.sim.check_scene desk_v0        # S1
-PYTHONPATH=src .venv/bin/python -m parol6_manipulation.control.check_keepout                        # S3
-PYTHONPATH=src .venv/bin/python -m parol6_manipulation.scene.scan2sim <mesh> --name desk_scan --check # S2, needs a scan
-PYTHONPATH=src .venv/bin/python -m parol6_manipulation.scene.library <projectsim|polyhaven|nasa> <id> ... # fetch and convert library objects
+MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m vaucanson.sim.check_model                # M0
+PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --policy scripted --bank dev --check # M1
+PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --bank dev --sweep 0,2,3,4,5,10      # pose-noise sweep
+MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m vaucanson.sim.check_scene desk_v0        # S1
+PYTHONPATH=src .venv/bin/python -m vaucanson.control.check_keepout                        # S3
+PYTHONPATH=src .venv/bin/python -m vaucanson.scene.scan2sim <mesh> --name desk_scan --check # S2, needs a scan
+PYTHONPATH=src .venv/bin/python -m vaucanson.scene.library <projectsim|polyhaven|nasa> <id> ... # fetch and convert library objects
 ```
 
 The package is not installed into the venv; run modules with `PYTHONPATH=src` (pytest sets it itself).
@@ -127,10 +127,10 @@ The package is not installed into the venv; run modules with `PYTHONPATH=src` (p
 Placeholders:
 
 ```bash
-PYTHONPATH=src .venv/bin/python -m parol6_manipulation.perception.eval                              # TBD M2
-PYTHONPATH=src .venv/bin/python -m parol6_manipulation.eval.run --policy <name> --bank heldout      # TBD M3
-PYTHONPATH=src .venv/bin/python -m parol6_manipulation.policy.record --policy scripted --episodes N # TBD M5
-PYTHONPATH=src .venv/bin/python -m parol6_manipulation.policy.train <TBD>                           # TBD M5
+PYTHONPATH=src .venv/bin/python -m vaucanson.perception.eval                              # TBD M2
+PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --policy <name> --bank heldout      # TBD M3
+PYTHONPATH=src .venv/bin/python -m vaucanson.policy.record --policy scripted --episodes N # TBD M5
+PYTHONPATH=src .venv/bin/python -m vaucanson.policy.train <TBD>                           # TBD M5
 ```
 
 Use at least 10 episodes per task before comparing two configurations. Compare on the same seeds.

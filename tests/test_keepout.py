@@ -5,11 +5,11 @@ import json
 import numpy as np
 import pytest
 
-from parol6_manipulation.control.keepout import Keepout
-from parol6_manipulation.control.safety import Limits, SafetyFilter, keepout_from_config
-from parol6_manipulation.policy.scripted import Z_HOVER, PlanFailure, ScriptedPolicy
-from parol6_manipulation.sim.chess import READY_Q
-from parol6_manipulation.sim.scene import BasePose
+from vaucanson.control.keepout import Keepout
+from vaucanson.control.safety import Limits, SafetyFilter, keepout_from_config
+from vaucanson.policy.scripted import Z_HOVER, PlanFailure, ScriptedPolicy
+from vaucanson.sim.chess import READY_Q
+from vaucanson.sim.scene import BasePose
 
 DT = 0.05
 WORLD = BasePose(0.0, 0.0)  # room frame = world frame

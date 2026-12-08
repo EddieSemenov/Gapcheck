@@ -1,6 +1,6 @@
 """S1 check: a static scene loads next to the arm and does not get in its way.
 
-    MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_manipulation.sim.check_scene desk_v0 [--out runs/s1]
+    MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m vaucanson.sim.check_scene desk_v0 [--out runs/s1]
         [--no-baseline] [--no-render]
 
 Checks (each prints PASS or FAIL; exit code 1 if any fails):
@@ -28,8 +28,8 @@ os.environ.setdefault("MUJOCO_GL", "egl")  # headless rendering; must be set bef
 import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 
-from parol6_manipulation.sim.model import ARM_BODIES, CAMERA, REPO, load_spec  # noqa: E402
-from parol6_manipulation.sim.scene import PREFIX, ROOM_FILE, add_scene, load_base_pose, load_scene  # noqa: E402
+from vaucanson.sim.model import ARM_BODIES, CAMERA, REPO, load_spec  # noqa: E402
+from vaucanson.sim.scene import PREFIX, ROOM_FILE, add_scene, load_base_pose, load_scene  # noqa: E402
 
 SETTLE_SECONDS = 5.0
 KEYFRAMES = ("home", "parked")
@@ -134,10 +134,10 @@ def check_clearance(model: mujoco.MjModel) -> dict:
 
 
 def check_baseline(scene: str) -> dict:
-    from parol6_manipulation.eval.runner import run_eval
-    from parol6_manipulation.policy.estimator import OracleEstimator
-    from parol6_manipulation.policy.scripted import ScriptedPolicy
-    from parol6_manipulation.sim.chess import ChessEnv, load_tasks
+    from vaucanson.eval.runner import run_eval
+    from vaucanson.policy.estimator import OracleEstimator
+    from vaucanson.policy.scripted import ScriptedPolicy
+    from vaucanson.sim.chess import ChessEnv, load_tasks
 
     seeds = json.loads((REPO / "configs" / "seed_banks.json").read_text())["dev"]
     tasks = load_tasks()
@@ -170,8 +170,8 @@ def check_baseline(scene: str) -> dict:
 
 
 def check_render(scene: str, out_dir: Path) -> dict:
-    from parol6_manipulation.sim.check_model import write_png
-    from parol6_manipulation.sim.chess import ChessEnv, load_tasks
+    from vaucanson.sim.check_model import write_png
+    from vaucanson.sim.chess import ChessEnv, load_tasks
 
     problems, files = [], []
     try:

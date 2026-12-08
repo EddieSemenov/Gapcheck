@@ -8,6 +8,6 @@ https://creativecommons.org/publicdomain/zero/1.0/. Credit is not required; it i
 |---|---|---|---|
 | `potted_plant_02` | Potted Plant 02 | Rico Cilliers | https://polyhaven.com/a/potted_plant_02 |
 
-Changes: converted from glTF to STL by `src/parol6_manipulation/scene/library.py`. The model is scaled to 0.5 m tall,
+Changes: converted from glTF to STL by `src/vaucanson/scene/library.py`. The model is scaled to 0.5 m tall,
 meshes are merged per material and decimated, textures are dropped and flat colours assigned, and convex hulls
 are added for collision.

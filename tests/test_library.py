@@ -11,9 +11,9 @@ pytest.importorskip("coacd")
 
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade  # noqa: E402
 
-from parol6_manipulation.scene import library  # noqa: E402
-from parol6_manipulation.sim import scene  # noqa: E402
-from parol6_manipulation.sim.model import load_spec  # noqa: E402
+from vaucanson.scene import library  # noqa: E402
+from vaucanson.sim import scene  # noqa: E402
+from vaucanson.sim.model import load_spec  # noqa: E402
 
 RED = (0.8, 0.1, 0.1)
 
