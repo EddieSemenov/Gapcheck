@@ -185,6 +185,11 @@ worked into a controller. It lives in a fork outside this repository (see CLAUDE
 
 Nothing in this repository changes for R1 or R2 beyond the data files RAX reads.
 
+R1 status (2026-12-08): the backend is merged in EddieSemenov/rax (`real/franka`, robot `parol6_sim`, see its
+`docs/PAROL6_SIM.md`). Driven through its tools with ground-truth poses standing in for perception, scripted pick
+and place scored 10/10 on `pawn_move` and 10/10 on `pawn_move_clutter` (dev seeds, 0.2 to 0.6 mm placement error).
+Next: one real agent session, logging exploration time against compiled-controller time.
+
 ## S: scene track, my desk in sim
 
 A side track to M2–M4, not a replacement. It turns a phone scan of my desk into geometry the existing env can load, so that (a) the planner and safety filter know about real obstacles and (b) camera frames in sim show my real desk instead of an empty table. It doesn't touch the robot model, IK, eval runner or policies.
