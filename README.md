@@ -8,17 +8,22 @@ Everything here is developed and measured in simulation. Nothing in this reposit
 
 ## Where this is going
 
-The aim is real-to-sim-to-real for low-cost robot arms that anyone can use: scan your workspace with a phone, get
-a simulation of it with your arm in it, let an AI agent work out a task in sim, then run it on the real arm and
-get an honest score of how well the sim predicted reality. A short calibration per physical arm (joint check,
-camera mount, grasp force) is what should make that score trustworthy.
+The aim is an all-in-one real-to-sim-to-real platform for low-cost robot arms, built around the part that
+usually gets skipped: calibrating your actual arm and measuring how far the simulation can be trusted.
 
-It starts narrow: the PAROL6 with tabletop pick and place, then the SO-101. This repository is the PAROL6
-simulation, eval harness and scene pipeline. The agent side runs in a fork of RAX
-([EddieSemenov/rax](https://github.com/EddieSemenov/rax), robot `parol6_sim`). Nothing has run on the real arm
-yet; measuring the sim-to-real gap on it is the next big step (M4).
+One flow, five stages, each usable on its own:
 
-The first task is chess-piece pick and place: "Move the pawn from b2 to d4" on a small printed board.
+| Stage | What it does | Built here or integrated |
+|---|---|---|
+| `calibrate` | Per-arm wizard: joint check against the sim, camera mount, backlash per joint, friction | Built here. Core |
+| `scan` | Phone scan of the desk as the scene backdrop; small objects use known geometry | Integrated (scan apps) plus the converter here |
+| `solve` | Get a controller for the task: scripted, an AI agent exploring in sim, or a learned policy | Integrated ([RAX fork](https://github.com/EddieSemenov/rax), LeRobot) |
+| `evaluate` | The same controllers run in sim and on the real arm, trial by trial | Built here. Core |
+| `report` | Whether sim ranks the controllers in the real order, and the gap per task, with confidence intervals | Built here. Core |
+
+Build order: real chess trials on the PAROL6, the calibration wizard, the paired sim/real evaluation, then the
+SO-101, then the scan, agent and cloud stages. This repository holds the PAROL6 simulation, eval harness and
+scene pipeline. Nothing has run on the real arm yet; that is the next step (M4).
 
 ![The simulated arm at the left end of the desk with the chess board in front of it, and a lamp, plant and model rocket on the shelf beside it](docs/images/desk_v0_overview.png)
 
