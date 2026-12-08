@@ -1,6 +1,9 @@
-# parol6-manipulation
+# Vaucanson RSR
 
-A manipulation stack for the [PAROL6](https://github.com/Source-Robotics/PAROL6-Desktop-robot-arm) 6-DOF desktop arm with the
+Real-to-sim-to-real (RSR) for low-cost robot arms: calibrate your arm, then measure how far the simulation can
+be trusted. Named after Jacques de Vaucanson, the 18th-century engineer whose machines imitated real life.
+
+Today it is a manipulation stack for the [PAROL6](https://github.com/Source-Robotics/PAROL6-Desktop-robot-arm) 6-DOF desktop arm with the
 MSG gripper and its gripper camera: a MuJoCo simulation, an eval harness, a scripted pick-and-place baseline, and
 (later) perception and learned policies measured against that baseline on the same seeds.
 
@@ -89,22 +92,22 @@ Run everything through `.venv/bin/python`. The package is not installed into the
 .venv/bin/python -m pytest -q
 
 # M0: the robot model loads, holds still under gravity compensation, renders one camera frame
-MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_manipulation.sim.check_model
+MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m vaucanson.sim.check_model
 
 # M1: scripted baseline on the dev seeds; --check applies the pass criteria and runs twice for determinism
-PYTHONPATH=src .venv/bin/python -m parol6_manipulation.eval.run --policy scripted --bank dev --check
+PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --policy scripted --bank dev --check
 
 # M1: how success falls as pose noise grows (mm, sigma per axis); this sets the perception target
-PYTHONPATH=src .venv/bin/python -m parol6_manipulation.eval.run --bank dev --sweep 0,2,3,4,5,10
+PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --bank dev --sweep 0,2,3,4,5,10
 
 # S1: the desk scene loads, the arm is clear of it, the baseline still works in it; writes runs/s1/*.png
-MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m parol6_manipulation.sim.check_scene desk_v0
+MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m vaucanson.sim.check_scene desk_v0
 
 # S3: random commands never breach the keep-out; baseline with it off and on
-PYTHONPATH=src .venv/bin/python -m parol6_manipulation.control.check_keepout
+PYTHONPATH=src .venv/bin/python -m vaucanson.control.check_keepout
 
 # S2: turn a phone scan (in metres) into a scene and check it against the tape values
-PYTHONPATH=src .venv/bin/python -m parol6_manipulation.scene.scan2sim <mesh> --name desk_scan --check
+PYTHONPATH=src .venv/bin/python -m vaucanson.scene.scan2sim <mesh> --name desk_scan --check
 ```
 
 Each check prints `PASS` or `FAIL` per part and exits non-zero on failure. Results go to `runs/`, which is not
@@ -123,7 +126,7 @@ configs/
   room.json             desk measurements, arm base pose, and where each number came from
   seed_banks.json       dev seeds (free to tune on) and heldout seeds (reported numbers only)
   tasks.json            task definitions
-src/parol6_manipulation/
+src/vaucanson/
   sim/
     model.py            the one place the robot model is built; adds our fixes on top of the vendored file
     env.py              what every env and policy agree on: Action, Observation, Env

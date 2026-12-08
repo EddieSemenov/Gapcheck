@@ -1,6 +1,6 @@
 """Evaluate a policy on a seed bank.
 
-    PYTHONPATH=src .venv/bin/python -m parol6_manipulation.eval.run --policy scripted --bank dev --check
+    PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --policy scripted --bank dev --check
 
   --check     apply the M1 pass criteria (success rate, clipped steps, identical second run); exit 1 on failure
   --sweep     also run with pose noise added to the oracle estimate, e.g. --sweep 0,2,5,10 (mm, sigma per axis)
@@ -16,12 +16,12 @@ import json
 import sys
 from pathlib import Path
 
-from parol6_manipulation.eval.runner import CLIP_WARN_FRACTION, run_eval
-from parol6_manipulation.policy.base import Policy
-from parol6_manipulation.policy.estimator import OracleEstimator
-from parol6_manipulation.policy.scripted import ScriptedPolicy
-from parol6_manipulation.sim.chess import ChessEnv, load_tasks
-from parol6_manipulation.sim.model import REPO
+from vaucanson.eval.runner import CLIP_WARN_FRACTION, run_eval
+from vaucanson.policy.base import Policy
+from vaucanson.policy.estimator import OracleEstimator
+from vaucanson.policy.scripted import ScriptedPolicy
+from vaucanson.sim.chess import ChessEnv, load_tasks
+from vaucanson.sim.model import REPO
 
 SEED_BANKS = REPO / "configs" / "seed_banks.json"
 MIN_SUCCESS = 0.90

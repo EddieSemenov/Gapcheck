@@ -20,7 +20,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from parol6_manipulation.sim.model import ARM_JOINTS, CAMERA, TCP_SITE, load_model
+from vaucanson.sim.model import ARM_JOINTS, CAMERA, TCP_SITE, load_model
 
 DOWN = np.array([0.0, 0.0, -1.0])
 LIMITS_FILE = Path(__file__).resolve().parents[3] / "configs" / "parol6_limits.json"

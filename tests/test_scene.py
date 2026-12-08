@@ -6,8 +6,8 @@ import math
 import numpy as np
 import pytest
 
-from parol6_manipulation.sim import chess, scene
-from parol6_manipulation.sim.model import load_spec
+from vaucanson.sim import chess, scene
+from vaucanson.sim.model import load_spec
 
 
 def write_scene(tmp_path, geoms, floor_z=-0.7):
@@ -97,8 +97,8 @@ def test_desk_v0_matches_room_file():
 
 
 def test_floor_texture_changes_looks_only(tmp_path):
-    from parol6_manipulation.scene.textures import wood_floor
-    from parol6_manipulation.sim.check_model import write_png
+    from vaucanson.scene.textures import wood_floor
+    from vaucanson.sim.check_model import write_png
 
     image = wood_floor(seed=0, pixels=96)
     assert image.dtype == np.uint8 and image.shape[2] == 3 and image.shape[0] == image.shape[1]

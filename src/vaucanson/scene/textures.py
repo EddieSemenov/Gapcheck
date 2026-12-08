@@ -1,6 +1,6 @@
 """Procedural textures for scenes, so the repo needs no third-party images.
 
-    PYTHONPATH=src .venv/bin/python -m parol6_manipulation.scene.textures wood_floor assets/scenes/desk_v0/wood_floor.png
+    PYTHONPATH=src .venv/bin/python -m vaucanson.scene.textures wood_floor assets/scenes/desk_v0/wood_floor.png
 
 wood_floor: dark, rustic brown floorboards. One image covers TILE_METRES x TILE_METRES of floor and repeats
 without a visible seam. Planks run along the image's x axis.
@@ -80,7 +80,7 @@ TEXTURES = {"wood_floor": wood_floor}
 
 
 def main() -> int:
-    from parol6_manipulation.sim.check_model import write_png
+    from vaucanson.sim.check_model import write_png
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("texture", choices=sorted(TEXTURES))
