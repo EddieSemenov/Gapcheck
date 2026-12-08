@@ -6,11 +6,16 @@ copy of the robot model, so the policy side never touches the simulator's state.
 
 TCP frame (site "tcp"): z is the approach direction (out of the gripper), y is the axis the jaws move along,
 the fingertips are 11 mm beyond the origin along z. Radians and metres throughout.
+
+Joint limits: the MJCF ranges intersected with configs/parol6_limits.json, so IK never plans a pose that the
+environment or the safety filter would clamp.
 """
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 import mujoco
 import numpy as np
@@ -18,6 +23,7 @@ import numpy as np
 from parol6_manipulation.sim.model import ARM_JOINTS, CAMERA, TCP_SITE, load_model
 
 DOWN = np.array([0.0, 0.0, -1.0])
+LIMITS_FILE = Path(__file__).resolve().parents[3] / "configs" / "parol6_limits.json"
 
 
 def topdown_rotation(yaw: float) -> np.ndarray:
@@ -53,7 +59,7 @@ class IKResult:
 
 
 class Kinematics:
-    def __init__(self, model: mujoco.MjModel | None = None):
+    def __init__(self, model: mujoco.MjModel | None = None, limits_file: Path | None = LIMITS_FILE):
         self.model = model if model is not None else load_model()
         self.data = mujoco.MjData(self.model)
         m = self.model
@@ -68,6 +74,10 @@ class Kinematics:
             lo.append(m.jnt_range[jid][0] if limited else -np.inf)
             hi.append(m.jnt_range[jid][1] if limited else np.inf)
         self.lower, self.upper = np.array(lo), np.array(hi)
+        if limits_file is not None:
+            c = json.loads(Path(limits_file).read_text())
+            self.lower = np.maximum(self.lower, np.array(c["position_min"], dtype=np.float64))
+            self.upper = np.minimum(self.upper, np.array(c["position_max"], dtype=np.float64))
 
     def _set(self, q: np.ndarray) -> None:
         self.data.qpos[:] = 0.0

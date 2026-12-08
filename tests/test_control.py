@@ -77,3 +77,15 @@ def test_safety_filter_passes_a_reachable_target_unchanged():
     f.reset(np.zeros(7))
     cmd, modified = f(np.full(7, 1e-4))
     assert not modified and np.allclose(cmd, 1e-4)
+
+
+def test_ik_uses_the_config_joint_limits(kin):
+    limits = Limits.parol6()
+    assert np.all(kin.lower >= limits.pos_min[:6] - 1e-12)
+    assert np.all(kin.upper <= limits.pos_max[:6] + 1e-12)
+    # A target that wrist_2 could only reach past its firmware limit: IK must stay inside the limits anyway.
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        q0 = rng.uniform(kin.lower, kin.upper)
+        r = kin.ik(q0, [0.25, 0.0, 0.05], axis_target=DOWN)
+        assert np.all(r.q >= kin.lower - 1e-9) and np.all(r.q <= kin.upper + 1e-9)

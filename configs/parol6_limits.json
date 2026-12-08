@@ -1,14 +1,14 @@
 {
   "_comment": "Radians, rad/s, rad/s^2. Joint order: base, shoulder, elbow, wrist_1, wrist_2, wrist_3. Gripper is normalised: 0 = open, 1 = closed.",
   "_sources": {
-    "position": "MJCF joint ranges (Source Robotics robot_descriptions v2.19.1); wrist_3 is unlimited in the MJCF, so the URDF value +-3.1 is used",
+    "position": "Intersection of the MJCF joint ranges (Source Robotics robot_descriptions v2.19.1; wrist_3 unlimited there, so the URDF value +-3.1) and the PAROL commander firmware limits mapped into MJCF angles (configs/firmware_joint_map.json). Clamped 2026-12-07; the MJCF was wider on shoulder, elbow, wrist_1 and wrist_2",
     "velocity": "PAROL commander Joint_max_speed [6500, 18000, 20000, 22000, 22000, 22000] steps/s converted with 200 steps/rev, 32 microsteps and the commander's reduction ratios. Provisional: not confirmed on Eddie's arm",
     "acceleration": "No source. Conservative starting value agreed on 2026-12-02",
     "gripper": "Assumed: full stroke in about 1 s",
     "keepout": "Starting values chosen 2026-12-06, not tuned on hardware"
   },
-  "position_min": [-1.7, -0.98, -1.3, -2.0, -2.1, -3.1],
-  "position_max": [1.7, 1.0, 2.0, 2.0, 2.1, 3.1],
+  "position_min": [-1.7, -0.96, -1.2589, -1.8407, -1.5707, -3.1],
+  "position_max": [1.7, 1.0, 1.8826, 1.8407, 1.5707, 3.1],
   "velocity_max": [0.997, 0.884, 1.085, 5.4, 5.4, 2.16],
   "acceleration_max": [2.0, 2.0, 2.0, 2.0, 2.0, 2.0],
   "gripper_velocity_max": 2.0,
