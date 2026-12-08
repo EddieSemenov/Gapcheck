@@ -1,6 +1,6 @@
 # parol6-manipulation
 
-A learning stack for the [PAROL6](https://github.com/Source-Robotics/PAROL6-Desktop-robot-arm) 6-DOF desktop arm with the
+A manipulation stack for the [PAROL6](https://github.com/Source-Robotics/PAROL6-Desktop-robot-arm) 6-DOF desktop arm with the
 MSG gripper and its gripper camera: a MuJoCo simulation, an eval harness, a scripted pick-and-place baseline, and
 (later) perception and learned policies measured against that baseline on the same seeds.
 

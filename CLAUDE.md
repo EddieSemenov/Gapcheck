@@ -4,7 +4,7 @@ Lines marked TBD are placeholders, not working commands.
 
 ## Purpose
 
-Learning stack for a PAROL6 6-DOF desktop arm with the MSG gripper and its gripper-mounted camera: MuJoCo
+Manipulation stack for a PAROL6 6-DOF desktop arm with the MSG gripper and its gripper-mounted camera: MuJoCo
 simulation, an eval harness, perception, scripted and learned (VLA) policies compared side by side. Everything
 is developed and measured in sim. Hardware trials are run by Eddie only.
 
