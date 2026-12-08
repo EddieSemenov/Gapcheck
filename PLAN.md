@@ -4,6 +4,39 @@ Thresholds for M1 onward are proposals to be tuned as each milestone runs.
 
 Each milestone ends in one command that passes or fails from a clean checkout with the venv set up.
 
+## Direction (set 2026-12-08)
+
+The goal is an all-in-one real-to-sim-to-real platform for low-cost arms. Two parts are built here and are the
+point of the project; the rest is integrated through thin wrappers.
+
+- Built here: the per-arm calibration wizard, the paired sim/real evaluation with a gap report, and a robot
+  profile format (model, limits, firmware joint map, gripper, camera) so a second arm can plug in.
+- Integrated: phone scanning for the scene backdrop (small objects use known geometry; phone LiDAR is only good
+  to about 1 cm on objects over 10 cm), the RAX fork as one way to get a controller, LeRobot for learned
+  policies, cloud GPU only when a user without a GPU needs it.
+- One flow: calibrate, scan, solve, evaluate, report. Each stage works alone. A broken integration must never
+  block calibrate or evaluate. Pin the versions of wrapped tools.
+
+Build order, replacing the M-number order below where they differ:
+
+1. Real chess baseline (M4 brought forward). Pass: 50 logged real trials on randomised squares, at least 80%
+   success, each failure labelled (perception, grasp, placement, collision), video kept.
+2. Calibration wizard. Pass: tool-tip position error at 10 board points halves and is 3 mm or less at the
+   median; real chess success does not fall; someone else completes it from the docs in 30 minutes.
+3. Paired sim/real evaluation. At least four controller variants (scripted, scripted with deliberately wrong
+   offsets, degraded perception, one RAX-compiled), about 30 real and 200 sim trials each. Pass: sim ranks them
+   in the real order, correlation reported with confidence intervals, calibrated against uncalibrated sim
+   compared. One success rate from one controller is not evidence: 18/20 has a 95% interval of 70% to 97%.
+4. SO-101 port through the profile format. Pass: the same wizard and evaluation run on an SO-101.
+5. Then: scan backdrop on the real desk (S2), one capped RAX agent session in sim (R1), cloud.
+
+Deferred: M2 and M3 perception polish beyond what step 1 needs, M5, S4, S5. An optional fixed overhead camera
+is allowed if the gripper camera alone holds step 1 back.
+
+Stop or change course if: real success stays under 50% after six weeks for mechanical reasons (move to the
+SO-101 first); sim ranking is no better than chance after calibration (ship the wizard alone); an official
+per-arm calibration tool for the SO-101 appears (contribute to it).
+
 ## Starting point
 
 - An official PAROL6 MuJoCo model exists (`Source-Robotics/robot_descriptions` v2.19.1, CC BY 4.0) with the MSG
@@ -184,6 +217,11 @@ worked into a controller. It lives in a fork outside this repository (see CLAUDE
 - R2: a real-arm backend over the official `parol6` API, after M4 prep, operated by Eddie only.
 
 Nothing in this repository changes for R1 or R2 beyond the data files RAX reads.
+
+R1 status (2026-12-08): the backend is merged in EddieSemenov/rax (`real/franka`, robot `parol6_sim`, see its
+`docs/PAROL6_SIM.md`). Driven through its tools with ground-truth poses standing in for perception, scripted pick
+and place scored 10/10 on `pawn_move` and 10/10 on `pawn_move_clutter` (dev seeds, 0.2 to 0.6 mm placement error).
+Next: one real agent session, logging exploration time against compiled-controller time.
 
 ## S: scene track, my desk in sim
 

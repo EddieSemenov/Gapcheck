@@ -6,7 +6,24 @@ MSG gripper and its gripper camera: a MuJoCo simulation, an eval harness, a scri
 
 Everything here is developed and measured in simulation. Nothing in this repository commands the real arm.
 
-The first task is chess-piece pick and place: "Move the pawn from b2 to d4" on a small printed board.
+## Where this is going
+
+The aim is an all-in-one real-to-sim-to-real platform for low-cost robot arms, built around the part that
+usually gets skipped: calibrating your actual arm and measuring how far the simulation can be trusted.
+
+One flow, five stages, each usable on its own:
+
+| Stage | What it does | Built here or integrated |
+|---|---|---|
+| `calibrate` | Per-arm wizard: joint check against the sim, camera mount, backlash per joint, friction | Built here. Core |
+| `scan` | Phone scan of the desk as the scene backdrop; small objects use known geometry | Integrated (scan apps) plus the converter here |
+| `solve` | Get a controller for the task: scripted, an AI agent exploring in sim, or a learned policy | Integrated ([RAX fork](https://github.com/EddieSemenov/rax), LeRobot) |
+| `evaluate` | The same controllers run in sim and on the real arm, trial by trial | Built here. Core |
+| `report` | Whether sim ranks the controllers in the real order, and the gap per task, with confidence intervals | Built here. Core |
+
+Build order: real chess trials on the PAROL6, the calibration wizard, the paired sim/real evaluation, then the
+SO-101, then the scan, agent and cloud stages. This repository holds the PAROL6 simulation, eval harness and
+scene pipeline. Nothing has run on the real arm yet; that is the next step (M4).
 
 ![The simulated arm at the left end of the desk with the chess board in front of it, and a lamp, plant and model rocket on the shelf beside it](docs/images/desk_v0_overview.png)
 
@@ -28,7 +45,8 @@ colour, the wood floor and the desk legs are for looks and are not measured.*
 | M4 | Hardware trials | Not started. Run by Eddie only |
 | M5 | Learned (VLA) policies side by side | Not started |
 | S4, S5 | Camera realism, real-to-sim camera check | Waiting on M2 and on a real photo |
-| R1, R2 | RAX agent exploration, in a separate repository | Not started. See PLAN.md |
+| R1 | RAX agent exploration in sim, in a separate repository | Backend done (`parol6_sim` in EddieSemenov/rax); first agent session next |
+| R2 | RAX on the real arm | Not started. After M4 prep |
 
 `PLAN.md` has the full plan, the pass criteria and the measured results for each finished milestone.
 
