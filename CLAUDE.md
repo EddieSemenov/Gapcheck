@@ -80,6 +80,11 @@ runs/                 results, checkpoints, datasets (git-ignored)
   Numbers marked GUESS there are placeholders until measured on the arm.
 - `hardware/` may import `vaucanson`; never the other way round. `tests/test_hardware_boundary.py` checks it by
   reading source, without importing `hardware/`. Only `hardware/arm.py` may import the PAROL6 API.
+- Logic for the real arm that can be tested without it lives in `src/` and takes an `Env` (`eval/live.py`, the
+  loop; `policy/estimator.py:KnownBoardEstimator`). `hardware/` only adapts the arm to that protocol. Keep it
+  that way: anything added to `hardware/` cannot be tested here.
+- A policy that will run on the arm is built by `eval/run.py:make_policy` with the same arguments for recording
+  test vectors, verifying them and the live run.
 - Seed bank `dev` is for tuning. Never run, inspect or tune on `heldout` except to produce a reported number.
 - World frame: z up, origin at the arm base. Quaternions in MuJoCo order (w, x, y, z).
 - Camera: `msg_camera` on `msg_gripper_link`, 1280x720, 51.5 degrees vertical FOV. Uncalibrated against the
@@ -135,6 +140,7 @@ PYTHONPATH=src .venv/bin/python -m vaucanson.calib.touch <touch_log.json>       
 PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --bank dev --actuators guess_v0 --offset-sweep 0,0.5,1,2  # A1
 PYTHONPATH=src .venv/bin/python -m vaucanson.eval.testvectors record --policy scripted --out runs/vectors/scripted.npz
 PYTHONPATH=src .venv/bin/python -m vaucanson.eval.testvectors verify --policy scripted runs/vectors/scripted.npz
+PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --policy scripted-blind --bank dev      # no perception
 ```
 
 Eddie only, on the arm (never run these as the agent; hard rule 1):
@@ -142,6 +148,7 @@ Eddie only, on the arm (never run these as the agent; hard rule 1):
 ```bash
 PYTHONPATH=src:. .venv/bin/python -m hardware.jog_check [--real]
 PYTHONPATH=src:. .venv/bin/python -m hardware.touch_log [--real]
+PYTHONPATH=src:. .venv/bin/python -m hardware.run_policy --from b2 --to d4 --vectors <file> [--board <fit>] [--real]
 ```
 
 The package is not installed into the venv; run modules with `PYTHONPATH=src` (pytest sets it itself).

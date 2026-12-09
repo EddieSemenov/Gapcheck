@@ -16,6 +16,12 @@ to fix when the API behaves differently from how its source reads.
 | `jog_check.py` | Moves each joint 5 degrees and back, and asks whether the real arm moved the way the sim says | Yes |
 | `touch_log.py` | Records the reported joints while you hold the tip on known points, for `calib/touch.py` | No |
 | `trial_log.py` | Logs reported joints and the last target at 20 Hz to `runs/trials/` | No |
+| `real_env.py` | The arm behind the sim's `Env` protocol: streamed joint targets, MSG gripper, reported joints | Yes |
+| `run_policy.py` | One chess trial: the blind scripted policy through the safety filter at 20 Hz, then your verdict | Yes |
+
+The loop `run_policy.py` runs is `vaucanson.eval.live.run_live`. That part is tested, against the simulator:
+it refuses a policy that does not reproduce its test vectors, and stops the arm on a tracking error, a bad
+action, a late step, an exception or Ctrl-C.
 
 ## Before the first run
 
@@ -41,7 +47,21 @@ to fix when the API behaves differently from how its source reads.
 4. `touch_log --real`, at least 10 points, some with the wrist tilted. Then
    `python -m vaucanson.calib.touch <log>`. Pass, from PLAN.md: tool-tip error at 10 board points halves and
    is 3 mm or less at the median.
-5. Only then the chess trials.
+5. Record test vectors in sim from the policy exactly as it will run (same `--board`, same `--speed-scale`),
+   rehearse `run_policy` in the API's simulator, then `run_policy --real`. The commands are at the top of
+   `run_policy.py`. It runs the blind policy: the board is where step 4 put it and the pawn is assumed to be
+   on the centre of the start square. In sim that policy scores 18/20 on the dev bank with the board up to
+   5 mm and 5 degrees from where it believes it is, so place the board and the pawn with care.
+6. 50 trials on randomised squares is step 1 of the build order. Each trial is one line in
+   `runs/trials/chess_trials.jsonl`, with your verdict and failure label.
+
+Things `run_policy` will most likely trip on first, since none of it has met the arm:
+- The speed fraction given with each streamed target (`SERVO_SPEED` in `arm.py`). If the arm lags the plan,
+  the run stops with "tracking". Lower `--speed-scale` before raising anything.
+- The jaw position the controller reports. The grasp check expects 0 = open to 1 = closed over the same
+  travel as the sim (52.5 mm per jaw; the API's 150 mm rail variant is 51.4 mm). A different scale reads as
+  "grasp failed" on a good grasp.
+- Whether a status query every 50 ms is fast enough. Late steps are counted in the result.
 
 ## Checklist for every session with `--real`
 
@@ -52,7 +72,6 @@ to fix when the API behaves differently from how its source reads.
 
 ## Not written yet
 
-- A 20 Hz runner that plays a policy through the safety filter on the arm. It waits for the jog check, and it
-  must call `vaucanson.eval.testvectors.verify` on the policy and refuse to start on any difference.
-- Gripper control (the API's MSG tool).
+- Any perception. `run_policy` is blind. An overhead camera is the next thing to add (PLAN.md).
 - The real-camera capture for S5.
+- A report over `runs/trials/chess_trials.jsonl` (success rate with its interval, failures by label).

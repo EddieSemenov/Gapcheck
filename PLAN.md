@@ -226,7 +226,25 @@ Written 2026-12-09, never executed (see `hardware/README.md` for the bring-up or
   caps speed at 20%, and refuses targets outside the limits or moves over 20 degrees.
 - `hardware/jog_check.py`: the "jog each joint from standby and compare against the sim" check above.
 - `hardware/touch_log.py`, `hardware/trial_log.py`: touch points for track C, and a 20 Hz log of every move.
-- Still to write: the 20 Hz policy runner (must verify test vectors first), gripper control, camera capture.
+- `hardware/real_env.py`, `hardware/run_policy.py` (added later the same day): the arm behind the `Env`
+  protocol (streamed joint targets, MSG gripper through the API's tool interface), and one chess trial from
+  the command line with Eddie's verdict and failure label logged per trial.
+- Still to write: camera capture, and the report over the trial log.
+
+Tested in sim the same day, because the logic is not in `hardware/`:
+- `eval/live.py`: the loop `run_policy` runs. It refuses a privileged policy and one that does not reproduce
+  its test vectors, keeps real time at 20 Hz, logs every step, and calls `stop()` on a tracking error, a
+  non-finite action, a late step inside a chunk, an exception or Ctrl-C. A slow `act()` between chunks is
+  a pause, not a stop. `tests/test_live.py` drives it with `ChessEnv` standing in for the arm.
+- `KnownBoardEstimator` and `--policy scripted-blind`: no perception. The board is where the touch-point fit
+  says (or nominal in sim), the pawn is assumed on the centre of the start square, one attempt. This is what
+  can run on the arm before M2 exists, and the floor perception has to beat.
+  Dev bank, perfect arm: 18/20 (95% interval 70 to 97%), median placement error 4.1 mm, both failures
+  placement. In sim the board is up to 5 mm and 5 degrees from nominal and the pawn up to 3 mm off-centre, so
+  that is the price of not looking. Step 1's pass mark is 80%, so blind could pass it on a carefully placed
+  board, but the interval says 20 trials cannot tell 80% from 90%.
+- `ScriptedPolicy` gained `speed_scale` (plan slower), `table_z` (the real desk height from the fit) and
+  `max_attempts`. Defaults leave M1 unchanged.
 
 ## M5: VLA side-by-side in sim
 

@@ -47,7 +47,7 @@ colour, the wood floor and the desk legs are for looks and are not measured.*
 | S3 | Keep-out in the safety layer | Done, on the placeholder desk; off by default |
 | M2 | Perception from the gripper camera | Not started. Target: about 3 mm position error |
 | M3 | Closed loop on perception, held-out seeds | Not started |
-| M4 | Hardware trials | Not started. Bring-up scripts drafted in `hardware/`, never executed. Run by Eddie only |
+| M4 | Hardware trials | Not started. Bring-up scripts and a trial runner drafted in `hardware/`, never executed. The loop the runner uses (`eval/live.py`) is tested in sim. A no-perception baseline (`scripted-blind`) scores 18/20 on the dev seeds. Run by Eddie only |
 | C1 | Calibration from touch points: base pose, tip offset, joint offsets | Solver done on generated data (tip predicted to 0.4 mm median from 12 touches with 0.5 mm noise). No real log yet |
 | A1 | The arm's own errors in sim: joint offsets, backlash, rounded readings, delay | Done on guessed numbers. Baseline holds 20/20 up to 1 degree of hidden joint offset, 12/20 at 2 degrees |
 | M5 | Learned (VLA) policies side by side | Not started |
@@ -158,12 +158,14 @@ src/vaucanson/
     check_keepout.py    S3 check
   policy/
     base.py             the Policy interface
-    estimator.py        what a policy believes about the board and pawns (ground truth for now)
+    estimator.py        what a policy believes about the board and pawns: ground truth, or no perception at all
+                        (board from calibration, pawn assumed on the named square)
     scripted.py         the baseline: look, plan, grasp, check the grasp, place
   eval/
     runner.py           runs episodes through the safety filter and summarises them
     run.py              command line for the runner
     testvectors.py      record a policy's inputs and outputs; verify a loaded policy reproduces them
+    live.py             one episode against a live arm: verify vectors, keep time, stop on trouble, log
   calib/
     touch.py            C1: base pose, tip offset and joint offsets from touch points
   scene/
@@ -200,7 +202,7 @@ PLAN.md                 milestones, pass criteria and results
 
 Hardware trials are run by Eddie only. Code that talks to the real arm lives under `hardware/` and is never
 imported or run by the simulation, eval or test code. What is there now is a first draft of the bring-up
-scripts (joint check, touch-point logger, trial logger), written from the PAROL6 API's source without the arm
+scripts (joint check, touch-point logger, trial logger, gripper control, a chess trial runner), written from the PAROL6 API's source without the arm
 and never executed. `hardware/README.md` has the bring-up order and the checklist.
 
 ## Sources

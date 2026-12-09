@@ -22,7 +22,11 @@ import numpy as np
 
 from hardware.joint_map import JointMap
 
-SPEED_CAP = 0.2  # fraction of the controller's full speed; bring-up never asks for more
+SPEED_CAP = 0.2  # fraction of the controller's full speed; planned bring-up moves never ask for more
+SERVO_SPEED = 0.5  # speed and acceleration fraction given with each streamed target. The speed of a streamed
+#                    run is set by the policy's plan (speed_scale), which must stay well under this
+SERVO_MAX_JUMP = 0.1  # rad; a streamed target further than this from the previous one is refused
+GRIPPER_CURRENT = 0.3  # fraction of the MSG's current range; raise only if pawns slip
 DEFAULT_SPEED = 0.1
 MAX_MOVE = float(np.radians(20.0))  # a single move larger than this on any joint needs allow_large=True
 CONFIRM_PHRASE = "the arm is clear"
@@ -128,6 +132,44 @@ class Parol6Arm:
             client.stop()
             raise ArmError("the arm did not come to rest in time; motion cancelled")
         return self.read()
+
+    def servo(self, q_mjcf: np.ndarray) -> None:
+        """One streamed joint target; call at the control rate. Does not block. The controller stops the stream
+        by itself about 0.25 s after the last target, so a crashed caller leaves the arm braking to rest."""
+        q = np.asarray(q_mjcf, dtype=np.float64).reshape(6)
+        problems = self.map.problems(q)
+        if problems:
+            raise ArmError("target refused: " + "; ".join(problems))
+        if self.last_target is not None and float(np.abs(q - self.last_target).max()) > SERVO_MAX_JUMP:
+            raise ArmError("streamed target jumps too far from the previous one")
+        self._need().servo_j(self.map.to_api_deg(q), speed=SERVO_SPEED, accel=SERVO_SPEED)
+        self.last_target = q.copy()
+
+    def read_all(self) -> tuple[np.ndarray, float | None]:
+        """Reported joints (MJCF rad) and the measured jaw position (0 = open, 1 = closed; None when the
+        controller reports none), from one status query."""
+        status = self._need().status()
+        if status is None:
+            raise ArmError("the controller did not answer a status query")
+        positions = status.tool_status.positions
+        return self.map.from_api_deg(status.angles), (float(positions[0]) if positions else None)
+
+    # -- gripper (MSG) ---------------------------------------------------------------------------------
+    def gripper_setup(self, variant: str = "150mm") -> None:
+        """Select the MSG and calibrate it. Calibration moves the jaws through their travel.
+
+        The sim's jaws travel 52.5 mm each; the API's 150 mm rail variant travels 51.4 mm, the nearest match.
+        Check which rail is fitted. The API's positions run 0 = open to 1 = closed, the same as this repo's."""
+        client = self._need()
+        client.select_tool("MSG", variant)
+        if input("  Jaws clear of everything? Enter to calibrate the gripper, s to skip: ").strip().lower() != "s":
+            client.tool.calibrate()
+            client.wait_motion(timeout=20.0)
+
+    def gripper(self, closure: float) -> None:
+        """Jaw target, 0 = open, 1 = closed. Does not block."""
+        g = float(np.clip(closure, 0.0, 1.0))
+        self._need().tool.set_position(g, speed=0.5, current=GRIPPER_CURRENT)
 
     def stop(self) -> None:
         """Cancel motion and hold position."""

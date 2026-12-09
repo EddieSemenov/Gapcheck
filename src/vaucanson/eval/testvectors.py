@@ -158,10 +158,14 @@ def main() -> int:
     ver = sub.add_parser("verify", help="replay stored vectors through the policy; exit 1 on any difference")
     ver.add_argument("--policy", default="scripted")
     ver.add_argument("--atol", type=float, default=1e-6)
+    for p in (rec, ver):  # the policy must be built the same way for record, verify and the live run
+        p.add_argument("--board", default=None, help="touch-point fit for scripted-blind (default: nominal board)")
+        p.add_argument("--speed-scale", type=float, default=1.0)
     ver.add_argument("vectors")
     args = ap.parse_args()
 
-    policy = make_policy(args.policy, 0.0)
+    policy = make_policy(args.policy, 0.0, board=None if args.board is None else Path(args.board),
+                         speed_scale=args.speed_scale)
     policy.load()
     if args.command == "record":
         tasks = {t.name: t for t in load_tasks()}

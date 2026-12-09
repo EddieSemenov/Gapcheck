@@ -20,7 +20,7 @@ from pathlib import Path
 
 from vaucanson.eval.runner import CLIP_WARN_FRACTION, run_eval
 from vaucanson.policy.base import Policy
-from vaucanson.policy.estimator import OracleEstimator
+from vaucanson.policy.estimator import KnownBoardEstimator, OracleEstimator
 from vaucanson.policy.scripted import ScriptedPolicy
 from vaucanson.sim.actuators import ActuatorProfile, ImperfectArm
 from vaucanson.sim.chess import ChessEnv, load_tasks
@@ -30,10 +30,16 @@ SEED_BANKS = REPO / "configs" / "seed_banks.json"
 MIN_SUCCESS = 0.90
 
 
-def make_policy(name: str, noise_mm: float) -> Policy:
+def make_policy(name: str, noise_mm: float, *, board: Path | None = None, speed_scale: float = 1.0) -> Policy:
+    """board: a touch-point fit (runs/calib/touch_fit.json) saying where the real board is; only the blind
+    policy uses it. Without it the blind policy believes the board is at its nominal place in the sim."""
     if name == "scripted":
-        return ScriptedPolicy(OracleEstimator(noise_m=noise_mm / 1000.0))
-    raise SystemExit(f"unknown policy {name!r}; known: scripted")
+        return ScriptedPolicy(OracleEstimator(noise_m=noise_mm / 1000.0), speed_scale=speed_scale)
+    if name == "scripted-blind":  # no perception: known board, pawn on the named square's centre, one attempt
+        est = KnownBoardEstimator() if board is None else KnownBoardEstimator.from_touch_fit(board)
+        return ScriptedPolicy(est, name="scripted-blind", max_attempts=1, speed_scale=speed_scale,
+                              table_z=est.table_z)
+    raise SystemExit(f"unknown policy {name!r}; known: scripted, scripted-blind")
 
 
 def evaluate(policy_name: str, noise_mm: float, tasks, seeds, verbose: bool,

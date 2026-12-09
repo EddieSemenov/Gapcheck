@@ -59,9 +59,22 @@ def parse_instruction(text: str) -> tuple[tuple[int, int], tuple[int, int]]:
 class ScriptedPolicy(Policy):
     name = "scripted"
 
-    def __init__(self, estimator: Estimator | None = None, seed: int = 0, keepout="config"):
+    def __init__(self, estimator: Estimator | None = None, seed: int = 0, keepout="config", *,
+                 name: str | None = None, max_attempts: int = MAX_ATTEMPTS, speed_scale: float = 1.0,
+                 table_z: float = 0.0):
         """keepout: a control.keepout.Keepout the planner checks every move against (the static scene is a known
-        map, not privileged state); None for no check; "config" for whatever configs/parol6_limits.json says."""
+        map, not privileged state); None for no check; "config" for whatever configs/parol6_limits.json says.
+
+        max_attempts: looks at the scene, each followed by one grasp attempt. An estimator that cannot see
+        (KnownBoardEstimator) gets 1: a second look would tell it nothing new.
+        speed_scale: fraction of the joint speed and acceleration limits, and of the line speed, to plan with.
+        table_z: height of the surface the board lies on, in the world frame (0 in sim; on the real desk, the z
+        of the calibrated board frame)."""
+        if not 0.0 < speed_scale <= 1.0:
+            raise ValueError("speed_scale must be in (0, 1]")
+        if name is not None:
+            self.name = name
+        self.max_attempts, self.speed_scale, self.table_z = int(max_attempts), float(speed_scale), float(table_z)
         self.estimator = estimator or OracleEstimator()
         self.privileged = bool(getattr(self.estimator, "privileged", False))
         self.seed = seed
@@ -70,7 +83,7 @@ class ScriptedPolicy(Policy):
     def load(self) -> None:
         self.kin = Kinematics()
         lim = Limits.parol6()
-        self.vel, self.acc = lim.vel_max[:6], lim.acc_max[:6]
+        self.vel, self.acc = self.speed_scale * lim.vel_max[:6], self.speed_scale * lim.acc_max[:6]
         self.gvel, self.gacc = lim.vel_max[6:], lim.acc_max[6:]
         if isinstance(self.keepout, str):
             self.keepout = keepout_from_config()
@@ -148,7 +161,8 @@ class ScriptedPolicy(Policy):
 
     def _line(self, q_from: np.ndarray, pos: np.ndarray, grip: float) -> Segment:
         try:
-            path = motion.line_move(self.kin, q_from, pos, self.vel, self.acc, DT, axis_target=DOWN, speed=LINE_SPEED)
+            path = motion.line_move(self.kin, q_from, pos, self.vel, self.acc, DT, axis_target=DOWN,
+                                    speed=self.speed_scale * LINE_SPEED)
         except motion.LineError as e:
             raise PlanFailure(f"ik: {e}") from e
         seg = [(q, grip) for q in path]
@@ -170,7 +184,8 @@ class ScriptedPolicy(Policy):
     # -- the task --------------------------------------------------------------------------------------
     def _run(self, obs: Observation) -> Generator[Segment, Observation, None]:
         from_sq, to_sq = parse_instruction(obs.instruction)
-        for attempt in range(MAX_ATTEMPTS):
+        z_grasp, z_hover, z_release = (self.table_z + z for z in (Z_GRASP, Z_HOVER, Z_RELEASE))
+        for attempt in range(self.max_attempts):
             self._report["attempts"] = attempt + 1
             scene: SceneEstimate = self.estimator(obs)
             from_xy = square_centre(*from_sq, scene.board_xy, scene.board_yaw)
@@ -195,14 +210,14 @@ class ScriptedPolicy(Policy):
             g = obs.gripper_cmd
             # Approach and grasp.
             seg: Segment = []
-            q_hover = self._above(q, pawn.xy, Z_HOVER)
+            q_hover = self._above(q, pawn.xy, z_hover)
             seg += self._joint(q, q_hover, g)
             seg += self._grip(q_hover, g, G_PREGRASP)
-            down = self._line(q_hover, np.array([*pawn.xy, Z_GRASP]), G_PREGRASP)
+            down = self._line(q_hover, np.array([*pawn.xy, z_grasp]), G_PREGRASP)
             seg += down
             q_grasp = down[-1][0]
             seg += self._grip(q_grasp, G_PREGRASP, G_CLOSED)
-            up = self._line(q_grasp, np.array([*pawn.xy, Z_HOVER]), G_CLOSED)
+            up = self._line(q_grasp, np.array([*pawn.xy, z_hover]), G_CLOSED)
             seg += up + [(up[-1][0], G_CLOSED)] * SETTLE_STEPS
             obs = yield seg
 
@@ -218,13 +233,13 @@ class ScriptedPolicy(Policy):
             # Carry and place.
             q = obs.joint_cmd.copy()
             seg = []
-            q_over = self._above(q, to_xy, Z_HOVER)
+            q_over = self._above(q, to_xy, z_hover)
             seg += self._joint(q, q_over, G_CLOSED, scale=CARRY_SCALE)
-            down = self._line(q_over, np.array([*to_xy, Z_RELEASE]), G_CLOSED)
+            down = self._line(q_over, np.array([*to_xy, z_release]), G_CLOSED)
             seg += down + [(down[-1][0], G_CLOSED)] * SETTLE_STEPS
             q_place = down[-1][0]
             seg += self._grip(q_place, G_CLOSED, G_PREGRASP)
-            up = self._line(q_place, np.array([*to_xy, Z_HOVER]), G_PREGRASP)
+            up = self._line(q_place, np.array([*to_xy, z_hover]), G_PREGRASP)
             seg += up
             seg += self._joint(up[-1][0], READY_Q, G_PREGRASP) + [(READY_Q, G_PREGRASP)] * SETTLE_STEPS
             self._last_pawn_xy = to_xy.copy()
