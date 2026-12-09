@@ -5,6 +5,8 @@
   --check     apply the M1 pass criteria (success rate, clipped steps, identical second run); exit 1 on failure
   --sweep     also run with pose noise added to the oracle estimate, e.g. --sweep 0,2,5,10 (mm, sigma per axis)
   --noise-mm  pose noise for the main run (default 0)
+  --actuators     run on an imperfect arm: a profile from configs/actuator_profiles.json (default none)
+  --offset-sweep  also run with hidden joint offsets of up to this many degrees per joint, e.g. 0,0.25,0.5,1
 
 Results go to runs/m1/eval_results.json unless --out says otherwise.
 """
@@ -20,6 +22,7 @@ from vaucanson.eval.runner import CLIP_WARN_FRACTION, run_eval
 from vaucanson.policy.base import Policy
 from vaucanson.policy.estimator import OracleEstimator
 from vaucanson.policy.scripted import ScriptedPolicy
+from vaucanson.sim.actuators import ActuatorProfile, ImperfectArm
 from vaucanson.sim.chess import ChessEnv, load_tasks
 from vaucanson.sim.model import REPO
 
@@ -33,8 +36,11 @@ def make_policy(name: str, noise_mm: float) -> Policy:
     raise SystemExit(f"unknown policy {name!r}; known: scripted")
 
 
-def evaluate(policy_name: str, noise_mm: float, tasks, seeds, verbose: bool) -> dict:
+def evaluate(policy_name: str, noise_mm: float, tasks, seeds, verbose: bool,
+             actuators: ActuatorProfile | None = None) -> dict:
     env = ChessEnv()
+    if actuators is not None and not actuators.perfect:
+        env = ImperfectArm(env, actuators)
     policy = make_policy(policy_name, noise_mm)
     policy.load()
     try:
@@ -61,6 +67,9 @@ def main() -> int:
     ap.add_argument("--tasks", default="all", help="comma-separated task names, or 'all'")
     ap.add_argument("--noise-mm", type=float, default=0.0)
     ap.add_argument("--sweep", default=None, help="comma-separated noise levels in mm for an extra sweep")
+    ap.add_argument("--actuators", default="none", help="profile in configs/actuator_profiles.json")
+    ap.add_argument("--offset-sweep", default=None,
+                    help="comma-separated hidden joint offsets in degrees for an extra sweep")
     ap.add_argument("--check", action="store_true", help="apply the M1 pass criteria")
     ap.add_argument("--out", default=str(REPO / "runs" / "m1" / "eval_results.json"))
     ap.add_argument("--quiet", action="store_true")
@@ -78,14 +87,19 @@ def main() -> int:
         print(f"NOTE: {len(seeds)} seeds per task is a smoke test, not a basis for comparing configurations.")
 
     print(f"policy={args.policy} bank={args.bank} ({len(seeds)} seeds) tasks={[t.name for t in tasks]} "
-          f"noise={args.noise_mm} mm")
-    summary = evaluate(args.policy, args.noise_mm, tasks, seeds, verbose=not args.quiet)
+          f"noise={args.noise_mm} mm actuators={args.actuators}")
+    try:
+        actuators = ActuatorProfile.load(args.actuators)
+    except ValueError as e:
+        raise SystemExit(str(e))
+    summary = evaluate(args.policy, args.noise_mm, tasks, seeds, verbose=not args.quiet, actuators=actuators)
     print_summary("Results", summary)
-    report = {"policy": args.policy, "bank": args.bank, "seeds": seeds, "noise_mm": args.noise_mm, **summary}
+    report = {"policy": args.policy, "bank": args.bank, "seeds": seeds, "noise_mm": args.noise_mm,
+              "actuators": args.actuators, **summary}
 
     problems = []
     if args.check:
-        again = evaluate(args.policy, args.noise_mm, tasks, seeds, verbose=False)
+        again = evaluate(args.policy, args.noise_mm, tasks, seeds, verbose=False, actuators=actuators)
         first = [(e["task"], e["seed"], e["success"], e["steps"], e["final_state_hash"]) for e in summary["episodes"]]
         second = [(e["task"], e["seed"], e["success"], e["steps"], e["final_state_hash"]) for e in again["episodes"]]
         report["deterministic"] = first == second
@@ -101,7 +115,8 @@ def main() -> int:
         report["noise_sweep"] = {}
         print("\nPose-noise sweep (sigma per axis, added to the oracle's pawn and board positions)")
         for level in [float(x) for x in args.sweep.split(",")]:
-            s = summary if level == args.noise_mm else evaluate(args.policy, level, tasks, seeds, verbose=False)
+            s = summary if level == args.noise_mm else evaluate(args.policy, level, tasks, seeds, verbose=False,
+                                                                actuators=actuators)
             o = s["overall"]
             lo, hi = o["wilson95"]
             report["noise_sweep"][f"{level:g}"] = {k: o[k] for k in ("episodes", "successes", "success_rate",
@@ -109,6 +124,22 @@ def main() -> int:
                                                                       "median_placement_error_mm")}
             err = "  - " if o["median_placement_error_mm"] is None else f"{o['median_placement_error_mm']:.1f}"
             print(f"  {level:>4g} mm: {o['successes']:>3}/{o['episodes']:<3} = {o['success_rate']:6.1%}  "
+                  f"95% CI [{lo:.0%}, {hi:.0%}]  median error {err} mm  failures {o['failures'] or '-'}")
+
+    if args.offset_sweep:
+        import numpy as np
+
+        report["offset_sweep"] = {}
+        print("\nJoint-offset sweep (hidden constant offset per joint, uniform in +- the value; nothing else imperfect)")
+        for level in [float(x) for x in args.offset_sweep.split(",")]:
+            o = evaluate(args.policy, args.noise_mm, tasks, seeds, verbose=False,
+                         actuators=ActuatorProfile.offsets_only(np.radians(level)))["overall"]
+            lo, hi = o["wilson95"]
+            report["offset_sweep"][f"{level:g}"] = {k: o[k] for k in ("episodes", "successes", "success_rate",
+                                                                       "wilson95", "failures",
+                                                                       "median_placement_error_mm")}
+            err = "  - " if o["median_placement_error_mm"] is None else f"{o['median_placement_error_mm']:.1f}"
+            print(f"  {level:>4g} deg: {o['successes']:>3}/{o['episodes']:<3} = {o['success_rate']:6.1%}  "
                   f"95% CI [{lo:.0%}, {hi:.0%}]  median error {err} mm  failures {o['failures'] or '-'}")
 
     out = Path(args.out)

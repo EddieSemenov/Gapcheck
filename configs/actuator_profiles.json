@@ -1,0 +1,26 @@
+{
+  "_comment": "Arm imperfections for sim/actuators.py. Radians and control steps (50 ms). Joint order: base, shoulder, elbow, wrist_1, wrist_2, wrist_3. joint_offset_max: each episode draws a hidden constant offset per joint, uniform in +-this (the arm stands at reported + offset). backlash: total play per joint. reading_step: reported joint angles are rounded to this. obs_delay_steps: joint readings and the image are this many control steps old. cmd_delay_steps: a command takes effect this many steps after it is sent.",
+  "_sources": {
+    "none": "A perfect arm. Running with it is the same as not using the wrapper",
+    "guess_v0.reading_step": "One microstep at the joint: 2*pi / (200 steps * 32 microsteps * gear ratio), ratios from configs/firmware_joint_map.json. Assumes the reported angle is the step count, not an encoder reading. Not confirmed on Eddie's arm",
+    "guess_v0.joint_offset_max": "GUESS: 0.5 degrees of homing error per joint. Replace with the spread of repeated homing runs",
+    "guess_v0.backlash": "GUESS: 0.3 degrees on the belt and gearbox joints, 0.5 degrees on the wrist. Replace with the reversal test from bring-up",
+    "guess_v0.obs_delay_steps, guess_v0.cmd_delay_steps": "GUESS: one control step each way. Replace with the measured delay between a command and the first reported motion"
+  },
+  "profiles": {
+    "none": {
+      "joint_offset_max": [0, 0, 0, 0, 0, 0],
+      "backlash": [0, 0, 0, 0, 0, 0],
+      "reading_step": [0, 0, 0, 0, 0, 0],
+      "obs_delay_steps": 0,
+      "cmd_delay_steps": 0
+    },
+    "guess_v0": {
+      "joint_offset_max": [0.00873, 0.00873, 0.00873, 0.00873, 0.00873, 0.00873],
+      "backlash": [0.00524, 0.00524, 0.00524, 0.00873, 0.00873, 0.00873],
+      "reading_step": [0.000153, 0.0000491, 0.0000543, 0.000245, 0.000245, 0.0000982],
+      "obs_delay_steps": 1,
+      "cmd_delay_steps": 1
+    }
+  }
+}

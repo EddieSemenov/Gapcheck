@@ -19,27 +19,32 @@ First task family: 3D-printable tabletop tasks, starting with chess-piece pick a
 | Eddie's SmolVLA prep | `~/hackathons/aiengine-nov26` | Eddie's own | Port safety filter, adapter, fine-tune pipeline. Read-only |
 | Other Reality Check teams' repositories and the organisers' engine, runner and SDK | not listed here | Mixed, several all rights reserved | Do not open or copy from any of them. Re-implement from the idea |
 | Desk objects (lamp, mug, stapler, ...) | Hugging Face dataset `projectsim/simready-assets`, pinned commit | CC BY 4.0, credit "projectsim by Kaedim" | Convert with `scene/library.py` into `assets/library/projectsim/` with attribution. Raw downloads stay in `runs/asset_cache/` |
+| PAROL6 Python API | `PCrnjak/PAROL6-python-API` @ 6f17f41 | GPL-3.0 | Called from `hardware/arm.py` only. Never vendored, never copied from, not in `requirements.txt`; installing it needs Eddie's yes (hard rule 3) |
 | Plant | Poly Haven models (`polyhaven.com`) | CC0 | Convert with `scene/library.py` into `assets/library/polyhaven/`; credit given though not required |
 | Rocket | `nasa/NASA-3D-Resources` on GitHub | Not copyrighted; credit NASA, no endorsement, insignia not free | Convert geometry only into `assets/library/nasa/`; never include the textures |
 
 When in doubt about a source, re-implement from the idea and say where the idea came from.
 
-## Layout (proposed, nothing exists yet)
+## Layout
+
+`assets/tasks/`, `perception/` and `scripts/` are planned and do not exist yet. Everything else does.
 
 ```
 assets/parol6/        vendored MJCF and meshes (unmodified), LICENSE, ATTRIBUTION
 assets/tasks/         task scenes and printable part models
 assets/library/       objects converted from asset libraries (visual meshes, collision hulls, attribution)
 assets/scenes/        static surroundings (desk, walls) in a room frame; base pose and tape values in configs/room.json
-configs/              limits, tasks, seed banks, variation profiles
+configs/              limits, tasks, seed banks, actuator profiles, firmware joint map, room measurements
 src/vaucanson/
-  sim/                Env protocol, MuJoCo envs, model checks, rendering, seeded variation
+  sim/                Env protocol, MuJoCo envs, model checks, rendering, seeded variation, imperfect-arm wrapper
   control/            safety filter, kinematics and IK, motion timing
-  eval/               episode runner, metrics, seed banks, failure labels
+  eval/               episode runner, metrics, seed banks, failure labels, policy test vectors
+  calib/              fits from logged data (touch points). Reads logs only; never talks to the arm
   scene/              phone scan to scene converter, asset library converter
   perception/         pose estimation from the gripper camera
   policy/             Policy interface, scripted baseline, VLA wrappers, dataset recorder
-hardware/             code that talks to the real arm. Written here, never run or imported by anything else
+hardware/             code that talks to the real arm. Written here, never run or imported by anything else.
+                      All of it is unexecuted; see hardware/README.md
 scripts/              thin CLI wrappers
 tests/                fast tests, no GPU, no rendering unless marked
 runs/                 results, checkpoints, datasets (git-ignored)
@@ -70,6 +75,11 @@ runs/                 results, checkpoints, datasets (git-ignored)
   under `keepout` in `configs/parol6_limits.json`). It is off by default; the scripted planner uses the same
   check when it is on.
 - Only policies that declare `privileged = True` see ground truth (`Observation.truth`).
+- The arm's own errors (hidden joint offsets, backlash, rounded readings, delay) are a wrapper around the env,
+  `sim/actuators.py`, with profiles in `configs/actuator_profiles.json`. Off by default (`--actuators none`).
+  Numbers marked GUESS there are placeholders until measured on the arm.
+- `hardware/` may import `vaucanson`; never the other way round. `tests/test_hardware_boundary.py` checks it by
+  reading source, without importing `hardware/`. Only `hardware/arm.py` may import the PAROL6 API.
 - Seed bank `dev` is for tuning. Never run, inspect or tune on `heldout` except to produce a reported number.
 - World frame: z up, origin at the arm base. Quaternions in MuJoCo order (w, x, y, z).
 - Camera: `msg_camera` on `msg_gripper_link`, 1280x720, 51.5 degrees vertical FOV. Uncalibrated against the
@@ -120,6 +130,18 @@ MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m vaucanson.sim.check_scene desk_
 PYTHONPATH=src .venv/bin/python -m vaucanson.control.check_keepout                        # S3
 PYTHONPATH=src .venv/bin/python -m vaucanson.scene.scan2sim <mesh> --name desk_scan --check # S2, needs a scan
 PYTHONPATH=src .venv/bin/python -m vaucanson.scene.library <projectsim|polyhaven|nasa> <id> ... # fetch and convert library objects
+PYTHONPATH=src .venv/bin/python -m vaucanson.calib.touch --synthetic                          # C1: calibration recovery check
+PYTHONPATH=src .venv/bin/python -m vaucanson.calib.touch <touch_log.json>                     # C1: fit a real touch log
+PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --bank dev --actuators guess_v0 --offset-sweep 0,0.5,1,2  # A1
+PYTHONPATH=src .venv/bin/python -m vaucanson.eval.testvectors record --policy scripted --out runs/vectors/scripted.npz
+PYTHONPATH=src .venv/bin/python -m vaucanson.eval.testvectors verify --policy scripted runs/vectors/scripted.npz
+```
+
+Eddie only, on the arm (never run these as the agent; hard rule 1):
+
+```bash
+PYTHONPATH=src:. .venv/bin/python -m hardware.jog_check [--real]
+PYTHONPATH=src:. .venv/bin/python -m hardware.touch_log [--real]
 ```
 
 The package is not installed into the venv; run modules with `PYTHONPATH=src` (pytest sets it itself).

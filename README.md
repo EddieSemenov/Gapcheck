@@ -7,7 +7,8 @@ Today it is a manipulation stack for the [PAROL6](https://github.com/Source-Robo
 MSG gripper and its gripper camera: a MuJoCo simulation, an eval harness, a scripted pick-and-place baseline, and
 (later) perception and learned policies measured against that baseline on the same seeds.
 
-Everything here is developed and measured in simulation. Nothing in this repository commands the real arm.
+Everything here is developed and measured in simulation. The only code that can command the real arm is the
+unexecuted bring-up draft in `hardware/`, which nothing else imports and only Eddie runs.
 
 ## Where this is going
 
@@ -26,7 +27,8 @@ One flow, five stages, each usable on its own:
 
 Build order: real chess trials on the PAROL6, the calibration wizard, the paired sim/real evaluation, then the
 SO-101, then the scan, agent and cloud stages. This repository holds the PAROL6 simulation, eval harness and
-scene pipeline. Nothing has run on the real arm yet; that is the next step (M4).
+scene pipeline. Nothing has run on the real arm yet; that is the next step (M4). `hardware/` holds a first
+draft of the bring-up scripts, written without the arm and never executed.
 
 ![The simulated arm at the left end of the desk with the chess board in front of it, and a lamp, plant and model rocket on the shelf beside it](docs/images/desk_v0_overview.png)
 
@@ -45,7 +47,9 @@ colour, the wood floor and the desk legs are for looks and are not measured.*
 | S3 | Keep-out in the safety layer | Done, on the placeholder desk; off by default |
 | M2 | Perception from the gripper camera | Not started. Target: about 3 mm position error |
 | M3 | Closed loop on perception, held-out seeds | Not started |
-| M4 | Hardware trials | Not started. Run by Eddie only |
+| M4 | Hardware trials | Not started. Bring-up scripts drafted in `hardware/`, never executed. Run by Eddie only |
+| C1 | Calibration from touch points: base pose, tip offset, joint offsets | Solver done on generated data (tip predicted to 0.4 mm median from 12 touches with 0.5 mm noise). No real log yet |
+| A1 | The arm's own errors in sim: joint offsets, backlash, rounded readings, delay | Done on guessed numbers. Baseline holds 20/20 up to 1 degree of hidden joint offset, 12/20 at 2 degrees |
 | M5 | Learned (VLA) policies side by side | Not started |
 | S4, S5 | Camera realism, real-to-sim camera check | Waiting on M2 and on a real photo |
 | R1 | RAX agent exploration in sim, in a separate repository | Backend done (`parol6_sim` in EddieSemenov/rax); first agent session next |
@@ -106,6 +110,16 @@ MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python -m vaucanson.sim.check_scene desk_
 # S3: random commands never breach the keep-out; baseline with it off and on
 PYTHONPATH=src .venv/bin/python -m vaucanson.control.check_keepout
 
+# C1: can the calibration recover a hidden base pose, tip offset and joint offsets from noisy touch points?
+PYTHONPATH=src .venv/bin/python -m vaucanson.calib.touch --synthetic
+
+# A1: the baseline on an imperfect arm, and how success falls as hidden joint offsets grow (degrees)
+PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --bank dev --actuators guess_v0 --offset-sweep 0,0.5,1,2
+
+# Test vectors: record what a policy does on one episode, then check a loaded policy still does the same
+PYTHONPATH=src .venv/bin/python -m vaucanson.eval.testvectors record --policy scripted --out runs/vectors/scripted.npz
+PYTHONPATH=src .venv/bin/python -m vaucanson.eval.testvectors verify --policy scripted runs/vectors/scripted.npz
+
 # S2: turn a phone scan (in metres) into a scene and check it against the tape values
 PYTHONPATH=src .venv/bin/python -m vaucanson.scene.scan2sim <mesh> --name desk_scan --check
 ```
@@ -121,6 +135,7 @@ assets/
   parol6/               PAROL6 + MSG gripper MuJoCo model, vendored unmodified (CC BY 4.0)
   scenes/desk_v0/       the desk as boxes and cylinders, in the room frame
 configs/
+  actuator_profiles.json  the arm's own errors for sim/actuators.py; `guess_v0` is placeholders
   parol6_limits.json    joint limits, and the keep-out settings (off by default)
   firmware_joint_map.json  MJCF to PAROL commander joint mapping and firmware limits (data only)
   room.json             desk measurements, arm base pose, and where each number came from
@@ -132,6 +147,7 @@ src/vaucanson/
     env.py              what every env and policy agree on: Action, Observation, Env
     chess.py            the pawn-on-a-board environment; takes an optional scene
     scene.py            loads a scene and adds it to the model as static env_* geoms
+    actuators.py        an imperfect arm around any env: joint offsets, backlash, rounded readings, delay
     check_model.py      M0 check
     check_scene.py      S1 check
   control/
@@ -147,11 +163,15 @@ src/vaucanson/
   eval/
     runner.py           runs episodes through the safety filter and summarises them
     run.py              command line for the runner
+    testvectors.py      record a policy's inputs and outputs; verify a loaded policy reproduces them
+  calib/
+    touch.py            C1: base pose, tip offset and joint offsets from touch points
   scene/
     scan2sim.py         S2: phone scan to scene
     library.py          fetches library objects and converts them to meshes and collision hulls
     textures.py         procedural textures (the wood floor)
-tests/                  fast tests for all of the above
+hardware/               bring-up scripts for the real arm. A first draft, never executed. See hardware/README.md
+tests/                  fast tests for all of the above (never for hardware/)
 CLAUDE.md               conventions, sources and hard rules for working in this repo
 PLAN.md                 milestones, pass criteria and results
 ```
@@ -178,8 +198,10 @@ PLAN.md                 milestones, pass criteria and results
 
 ## Hardware
 
-Hardware trials are run by Eddie only. Code that talks to the real arm will live under `hardware/` and is never
-imported or run by the simulation, eval or test code.
+Hardware trials are run by Eddie only. Code that talks to the real arm lives under `hardware/` and is never
+imported or run by the simulation, eval or test code. What is there now is a first draft of the bring-up
+scripts (joint check, touch-point logger, trial logger), written from the PAROL6 API's source without the arm
+and never executed. `hardware/README.md` has the bring-up order and the checklist.
 
 ## Sources
 
@@ -191,6 +213,11 @@ imported or run by the simulation, eval or test code.
 - Plant: Potted Plant 02 by Rico Cilliers, Poly Haven, CC0. See `assets/library/polyhaven/ATTRIBUTION.md`.
 - Rocket: Saturn V model courtesy of NASA (NASA 3D Resources); use does not imply NASA endorsement. Geometry
   only, no textures. See `assets/library/nasa/ATTRIBUTION.md`.
+- PAROL6 Python API (`PCrnjak/PAROL6-python-API`, GPL-3.0): called from `hardware/arm.py`, not included here
+  and not installed by `requirements.txt`.
+- Two ideas are from Micah Zinnerman's talk "Sim to real on one desk" (NVIDIA Robotics Office Hours, December
+  2026): fitting the scene from the arm's own recorded motion, and shipping test vectors with a policy. No
+  code from it.
 - Kinematics, safety filter and the structure of the scripted policy are ported from Eddie's own earlier work.
 
 `CLAUDE.md` lists every source and what may and may not be copied from it.
