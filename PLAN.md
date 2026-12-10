@@ -37,6 +37,38 @@ Stop or change course if: real success stays under 50% after six weeks for mecha
 SO-101 first); sim ranking is no better than chance after calibration (ship the wizard alone); an official
 per-arm calibration tool for the SO-101 appears (contribute to it).
 
+## Changes proposed 2026-12-09 (bring-up prep; Eddie accepts or strikes each in review)
+
+Context: the electronics are being built, so nothing can run on the arm yet. These are the things worth having
+ready for the day it moves, and four changes to the plan above. They come from comparing this plan with a
+finished desk-scale sim-to-real build (Micah Zinnerman, "Sim to real on one desk", NVIDIA Robotics Office
+Hours, December 2026: StarAI Viola, Isaac Lab PPO, 35/40 zero-shot and 39/40 after a fine-tune on the real
+arm, against 28/40 for ACT and 22 to 26/40 for SmolVLA on the same task). Those are his reported numbers, not
+checked here. Ideas only; no code from it.
+
+1. The base pose comes from the arm, not from a tape. His first scene passed its checks with the arm base 40
+   degrees out (90 by eye, 50 measured), and only the arm's own recorded motion showed it. `configs/room.json`
+   has `base_pose` as a guess. Track C below fits it from touch points instead. Tape stays for the furniture.
+2. Randomise the arm, not only the scene. The variation streams cover start poses, lighting and camera
+   jitter. Step 3's pass criterion (sim ranks controllers in the real order) depends at least as much on the
+   arm's own errors: homing offsets, backlash, rounded readings, delay. Track A below adds them, on guessed
+   numbers until bring-up measures them.
+3. A fixed overhead camera becomes the default for step 1, not the fallback. M2 has not started, the gripper
+   camera moves and is blocked at the grasp, and the target is 3 mm. A fixed view, with depth if possible and
+   a plane fit to the desk, gives board and pawn positions directly; the gripper camera then does the final
+   alignment. This replaces "optional ... if the gripper camera alone holds step 1 back" above. Not built yet.
+4. Policies ship with test vectors, and the hardware runner refuses to start if they do not reproduce.
+   Built: `eval/testvectors.py`. The runner itself is not written yet.
+5. The scene's looks are frozen. The rocket, plant, wood floor and the splat plan move no pass criterion.
+   Nothing more on S1, S4 or the splats until the real chess baseline (step 1) exists.
+
+Also recorded, not started: R3 under the RAX track (skills cached from the agent's own successes).
+
+Open question for bring-up: are the joint angles the controller reports step counts or encoder readings? The
+API source reads like step counts. If so, logs show where the motors were told to be, a skipped step or sag is
+invisible in them, and touch points or a camera are the only ground truth. It decides how much the trial logs
+can be trusted for calibration.
+
 ## Starting point
 
 - An official PAROL6 MuJoCo model exists (`Source-Robotics/robot_descriptions` v2.19.1, CC BY 4.0) with the MSG
@@ -188,6 +220,32 @@ What I prepare
 Runnable check (Eddie): N trials per task on the arm; `.venv/bin/python -m vaucanson.eval.report <logs>`
 prints sim versus real success rate and placement error.
 
+Written 2026-12-09, never executed (see `hardware/README.md` for the bring-up order):
+- `hardware/joint_map.py`, `hardware/arm.py`: the joint mapping applied at the API boundary, and a wrapper
+  over the official API that connects to a controller Eddie has started, defaults to the API's simulator,
+  caps speed at 20%, and refuses targets outside the limits or moves over 20 degrees.
+- `hardware/jog_check.py`: the "jog each joint from standby and compare against the sim" check above.
+- `hardware/touch_log.py`, `hardware/trial_log.py`: touch points for track C, and a 20 Hz log of every move.
+- `hardware/real_env.py`, `hardware/run_policy.py` (added later the same day): the arm behind the `Env`
+  protocol (streamed joint targets, MSG gripper through the API's tool interface), and one chess trial from
+  the command line with Eddie's verdict and failure label logged per trial.
+- Still to write: camera capture, and the report over the trial log.
+
+Tested in sim the same day, because the logic is not in `hardware/`:
+- `eval/live.py`: the loop `run_policy` runs. It refuses a privileged policy and one that does not reproduce
+  its test vectors, keeps real time at 20 Hz, logs every step, and calls `stop()` on a tracking error, a
+  non-finite action, a late step inside a chunk, an exception or Ctrl-C. A slow `act()` between chunks is
+  a pause, not a stop. `tests/test_live.py` drives it with `ChessEnv` standing in for the arm.
+- `KnownBoardEstimator` and `--policy scripted-blind`: no perception. The board is where the touch-point fit
+  says (or nominal in sim), the pawn is assumed on the centre of the start square, one attempt. This is what
+  can run on the arm before M2 exists, and the floor perception has to beat.
+  Dev bank, perfect arm: 18/20 (95% interval 70 to 97%), median placement error 4.1 mm, both failures
+  placement. In sim the board is up to 5 mm and 5 degrees from nominal and the pawn up to 3 mm off-centre, so
+  that is the price of not looking. Step 1's pass mark is 80%, so blind could pass it on a carefully placed
+  board, but the interval says 20 trials cannot tell 80% from 90%.
+- `ScriptedPolicy` gained `speed_scale` (plan slower), `table_z` (the real desk height from the fit) and
+  `max_attempts`. Defaults leave M1 unchanged.
+
 ## M5: VLA side-by-side in sim
 
 Does not depend on M4.
@@ -222,6 +280,74 @@ R1 status (2026-12-08): the backend is merged in EddieSemenov/rax (`real/franka`
 `docs/PAROL6_SIM.md`). Driven through its tools with ground-truth poses standing in for perception, scripted pick
 and place scored 10/10 on `pawn_move` and 10/10 on `pawn_move_clutter` (dev seeds, 0.2 to 0.6 mm placement error).
 Next: one real agent session, logging exploration time against compiled-controller time.
+
+- R3 (recorded 2026-12-09, not started; after R1 and the real chess baseline): a skill cache. The agent is
+  slow and general; what it has solved once should be fast the second time. Three tiers, cheapest first:
+  (a) the compiled controller from a successful session, saved as a named skill with parameters (RAX already
+  does most of this; R1's "exploration time against compiled-controller time" is the first data point);
+  (b) after about 50 successful runs of one skill, distil them into a learned policy (ACT through LeRobot),
+  using M5's recorder pointed at the agent's runs, which also covers the PAROL6 having no leader arm for
+  teleoperated demonstrations; (c) an RL fine-tune in sim only for skills used often where speed or precision
+  matters. At run time: learned policy if confident, else the cached code, else the agent from scratch.
+  The hard part is deciding that a new situation is one already seen; a wrong yes trades a slow success for
+  a fast failure, so every cached skill needs a confidence it reports and a fallback. The agent, cache and
+  router live in the RAX fork. This repository's part is unchanged: each cached skill or distilled policy
+  is one more `Policy` evaluated on the same seeds. The plot to aim for: task time and success rate against
+  number of repetitions, on the real arm.
+
+## C: calibration track (touch points)
+
+`calibrate` is the first stage of the flow and step 2 of the build order. This is its first piece.
+
+### C1: base pose, tip offset and joint offsets from touch points (solver done 2026-12-09; no real log yet)
+
+Result: `PYTHONPATH=src .venv/bin/python -m vaucanson.calib.touch --synthetic` passes.
+
+- Input: a touch log, i.e. reported joint angles with the tool tip on points known in a reference frame (board
+  squares are built in). `hardware/touch_log.py` records one; it does not move the arm.
+- Fits the base pose in that frame (x, y, z, yaw; `--full` adds a tilt), the tip offset in the TCP frame, and
+  a constant offset on any joints named with `--joint-offsets`. Levenberg-Marquardt with a numerical Jacobian,
+  no new package. Reports a standard error per parameter and the residual per touch.
+- Synthetic check, hidden base 50 degrees and 214 mm from the starting guess, 0.5 mm noise on each point:
+  12 touches recover base and tip so that the tip at 50 fresh poses is predicted to 0.40 mm at the median and
+  0.90 mm at worst; 24 touches with shoulder and elbow offsets of 0.8 and -0.6 degrees also hidden give
+  0.42 mm and 0.56 mm. Fit residual falls from 347 mm to 0.8 mm rms.
+- Single parameters are less sure than the tip: the base position and the tip offset partly trade against
+  each other (about 1 mm standard error each from 12 touches). What the arm uses is their sum.
+- Straight-down touches cannot separate the tip offset from the base position; the fit reports those
+  parameters as not determined instead of returning a number. Touches need the wrist tilted on some points.
+- This addresses the 11.9 mm gap between the API's MSG TCP and `tcp_link` noted under M4: the fitted tip
+  offset is the measured answer.
+- Not done: writing the result back into `configs/room.json` (by hand for now, from `runs/calib/touch_fit.json`);
+  camera mount, backlash and friction, which the wizard also needs; a run on real data.
+
+Runnable check on the arm (Eddie): touch at least 10 board points, fit on half, predict the other half. Pass,
+from step 2 above: median tip error 3 mm or less and at most half of what the uncalibrated model gives.
+
+## A: actuator track (the arm's own errors in sim)
+
+### A1: imperfect-arm wrapper (done 2026-12-09, on guessed numbers)
+
+`sim/actuators.py` wraps any `Env`: hidden joint offsets drawn per episode, backlash, rounded readings, and a
+delay on readings and on commands. The policy sees what the real arm would report, including a TCP pose
+computed from the wrong joint angles. Success is still judged on the true state. Profiles are in
+`configs/actuator_profiles.json`; `guess_v0` is placeholders (0.5 degrees of offset, 0.3 to 0.5 degrees of
+backlash, one microstep of rounding, one control step of delay each way), each marked as a guess.
+
+Results, scripted baseline with ground-truth poses, dev bank, 20 episodes each:
+
+- `--actuators none` (the default): the wrapper is skipped, so M1 is unchanged: 20/20, median error 0.4 mm.
+- `--actuators guess_v0`: 20/20 (95% interval 84 to 100%), median placement error 0.8 mm, worst 3.9 mm.
+- Hidden joint offsets alone (`--offset-sweep`), uniform within the value on every joint:
+  0.25 degrees 20/20 (0.7 mm), 0.5 degrees 20/20 (1.0 mm), 1 degree 20/20 (1.8 mm),
+  2 degrees 12/20 (95% interval 39 to 78%; 5 timeouts, 2 plan failures, 1 grasp failure).
+  So without calibration the baseline survives joint-zero errors of 1 degree and not of 2. Homing
+  repeatability, or the joint offsets fitted in C1, has to land inside that.
+- These add to perception error, they do not replace it: the pose-noise sweep in M1 was run on a perfect arm.
+
+Not modelled: gravity sag, friction, a skipped step. The backlash starts centred and gravity does not preload
+it, which is the worst case for a reversing joint. Replace `guess_v0` with a `measured_v1` profile from the
+bring-up measurements listed in `hardware/README.md`, then rerun both sweeps.
 
 ## S: scene track, my desk in sim
 
