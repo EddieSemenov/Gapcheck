@@ -1,7 +1,8 @@
 """Pawn-on-a-board placement environment for the PAROL6 with the MSG gripper.
 
-Scene: a 6x6 board of 28 mm squares lying on the table in front of the arm, and up to four cylinder pawns
-(14 mm diameter, 40 mm tall). A task instance: "Move the pawn from b2 to d4."
+Scene: a 6x6 board of 28 mm squares lying on the table in front of the arm, and up to four pawns (14 mm base,
+40 mm tall). The pawns have the shape in sim/pieces.py, which is also the printable part; `piece="cylinder"`
+gives the plain 14 mm cylinders used before 2026-12-10. A task instance: "Move the pawn from b2 to d4."
 
 Board squares: files a..f run along the board's local y, ranks 1..6 along its local x; rank 1 is nearest the
 robot. With the board unrotated, local x is world x (away from the robot) and local y is world y.
@@ -27,6 +28,7 @@ from vaucanson.sim.env import DT, Action, Observation, StepResult, Task
 from vaucanson.sim.model import (
     ARM_ACTUATORS, ARM_JOINTS, CAMERA, DEFAULT_GRIP_FORCE, FINGER_JOINTS, FINGER_TRAVEL, GRIPPER_ACTUATOR, REPO, TCP_SITE, load_spec,
 )
+from vaucanson.sim.pieces import PIECES, PLA_DENSITY
 from vaucanson.sim.scene import BasePose, add_scene
 
 N_SQUARES = 6
@@ -87,7 +89,34 @@ def square_centre(file: int, rank: int, board_xy: np.ndarray, board_yaw: float) 
     return np.asarray(board_xy) + np.array([c * local[0] - s * local[1], s * local[0] + c * local[1]])
 
 
-def build_spec(scene: str | Path | None = None, base_pose: BasePose | None = None) -> mujoco.MjSpec:
+def _add_piece(spec: mujoco.MjSpec, body, i: int, piece: str, rgba: list[float]) -> None:
+    """Geoms of pawn i. The body origin is at mid-height for every shape, so placement code is shape-blind.
+    Collision geoms are named pawn_<i>_geom, pawn_<i>_geom1, ...; the first name is the cylinder's old one."""
+    contact = dict(condim=4, friction=[1.0, 0.005, 0.0001])
+    if piece == "cylinder":
+        body.add_geom(name=f"pawn_{i}_geom", type=mujoco.mjtGeom.mjGEOM_CYLINDER,
+                      size=[PAWN_RADIUS, PAWN_HEIGHT / 2, 0], mass=PAWN_MASS, rgba=rgba, **contact)
+        return
+    if piece not in PIECES:
+        raise ValueError(f"unknown piece {piece!r}; known: cylinder, {', '.join(sorted(PIECES))}")
+    shape = PIECES[piece]
+    mid = shape.height / 2
+    mesh = f"{piece}_visual"
+    if mesh not in {m.name for m in spec.meshes}:
+        verts, faces = shape.mesh(origin_height=mid)
+        spec.add_mesh(name=mesh, uservert=verts.ravel().tolist(), userface=faces.ravel().tolist())
+    hidden = [*rgba[:3], 0.0]  # collision shapes are not drawn; the mesh is
+    parts = [(mujoco.mjtGeom.mjGEOM_CYLINDER, [r, half, 0], z - mid) for z, half, r in shape.slices()]
+    parts.append((mujoco.mjtGeom.mjGEOM_SPHERE, [shape.head_radius, 0, 0], shape.head_centre - mid))
+    for k, (kind, size, z) in enumerate(parts):
+        body.add_geom(name=f"pawn_{i}_geom{k or ''}", type=kind, size=size, pos=[0, 0, z], density=PLA_DENSITY,
+                      rgba=hidden, group=3, **contact)
+    body.add_geom(name=f"pawn_{i}_visual", type=mujoco.mjtGeom.mjGEOM_MESH, meshname=mesh, rgba=rgba,
+                  contype=0, conaffinity=0, mass=0)
+
+
+def build_spec(scene: str | Path | None = None, base_pose: BasePose | None = None,
+               piece: str = "pawn") -> mujoco.MjSpec:
     """The robot, board and pawns. With a scene (see sim/scene.py), also its static env_* geoms; then the floor
     drops to the real floor and unused pawns wait there, under the arm base, instead of beside the board."""
     spec = load_spec(gravity_feedforward=True, grip_force=DEFAULT_GRIP_FORCE)
@@ -117,9 +146,7 @@ def build_spec(scene: str | Path | None = None, base_pose: BasePose | None = Non
             [0.0, -0.15 + 0.1 * i, park_z + PAWN_HEIGHT / 2]
         pawn = spec.worldbody.add_body(name=f"pawn_{i}", pos=park)
         pawn.add_freejoint(name=f"pawn_{i}_joint")
-        pawn.add_geom(name=f"pawn_{i}_geom", type=mujoco.mjtGeom.mjGEOM_CYLINDER,
-                      size=[PAWN_RADIUS, PAWN_HEIGHT / 2, 0], mass=PAWN_MASS, condim=4,
-                      friction=[1.0, 0.005, 0.0001], rgba=[0.85, 0.3, 0.1, 1] if i == 0 else [0.15, 0.15, 0.6, 1])
+        _add_piece(spec, pawn, i, piece, [0.85, 0.3, 0.1, 1] if i == 0 else [0.15, 0.15, 0.6, 1])
     return spec
 
 
@@ -127,11 +154,12 @@ class ChessEnv:
     """Implements the Env protocol in sim/env.py."""
 
     def __init__(self, *, render: bool = False, image_size: tuple[int, int] = (360, 640),
-                 scene: str | Path | None = None, base_pose: BasePose | None = None):
+                 scene: str | Path | None = None, base_pose: BasePose | None = None, piece: str = "pawn"):
         """scene: a name under assets/scenes/ or a scene directory; None (default) is the bare table.
-        base_pose: the arm base in the scene's room frame; None reads configs/room.json."""
-        self.scene = scene
-        self.model = build_spec(scene, base_pose).compile()
+        base_pose: the arm base in the scene's room frame; None reads configs/room.json.
+        piece: "pawn" (sim/pieces.py) or "cylinder"."""
+        self.scene, self.piece = scene, piece
+        self.model = build_spec(scene, base_pose, piece).compile()
         self.data = mujoco.MjData(self.model)
         m = self.model
         self.substeps = int(round(DT / m.opt.timestep))
@@ -146,7 +174,10 @@ class ChessEnv:
         self.pawn_body = [m.body(f"pawn_{i}").id for i in range(N_PAWNS)]
         self.pawn_qadr = [int(m.jnt_qposadr[m.joint(f"pawn_{i}_joint").id]) for i in range(N_PAWNS)]
         self.pawn_dadr = [int(m.jnt_dofadr[m.joint(f"pawn_{i}_joint").id]) for i in range(N_PAWNS)]
-        self.pawn_geom = [m.geom(f"pawn_{i}_geom").id for i in range(N_PAWNS)]
+        # Collision geoms of each pawn (one for a cylinder, a stack for a shaped piece).
+        self.pawn_geoms = [{g for g in range(m.ngeom) if m.geom_bodyid[g] == b and m.geom_contype[g]}
+                           for b in self.pawn_body]
+        self.pawn_geom = [m.geom(f"pawn_{i}_geom").id for i in range(N_PAWNS)]  # the first of each, by name
         self.finger_bodies = {m.body("left_finger_link").id, m.body("right_finger_link").id}
         self._parked = [m.body(f"pawn_{i}").pos.copy() for i in range(N_PAWNS)]
 
@@ -265,11 +296,11 @@ class ChessEnv:
 
     def _finger_contact(self, i: int) -> bool:
         m, d = self.model, self.data
-        g = self.pawn_geom[i]
+        geoms = self.pawn_geoms[i]
         for c in d.contact[:d.ncon]:
-            if c.geom1 == g and m.geom_bodyid[c.geom2] in self.finger_bodies:
+            if c.geom1 in geoms and m.geom_bodyid[c.geom2] in self.finger_bodies:
                 return True
-            if c.geom2 == g and m.geom_bodyid[c.geom1] in self.finger_bodies:
+            if c.geom2 in geoms and m.geom_bodyid[c.geom1] in self.finger_bodies:
                 return True
         return False
 
