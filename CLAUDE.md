@@ -27,11 +27,11 @@ When in doubt about a source, re-implement from the idea and say where the idea 
 
 ## Layout
 
-`assets/tasks/`, `perception/` and `scripts/` are planned and do not exist yet. Everything else does.
+`perception/` and `scripts/` are planned and do not exist yet. Everything else does.
 
 ```
 assets/parol6/        vendored MJCF and meshes (unmodified), LICENSE, ATTRIBUTION
-assets/tasks/         task scenes and printable part models
+assets/tasks/         printable part models, generated (pawn.stl from sim/pieces.py). Regenerate, never hand-edit
 assets/library/       objects converted from asset libraries (visual meshes, collision hulls, attribution)
 assets/scenes/        static surroundings (desk, walls) in a room frame; base pose and tape values in configs/room.json
 configs/              limits, tasks, seed banks, actuator profiles, firmware joint map, room measurements
@@ -85,6 +85,9 @@ runs/                 results, checkpoints, datasets (git-ignored)
   that way: anything added to `hardware/` cannot be tested here.
 - A policy that will run on the arm is built by `eval/run.py:make_policy` with the same arguments for recording
   test vectors, verifying them and the live run.
+- Pieces are defined once, as a profile in `sim/pieces.py`. The sim's collision shape, its visual mesh and the
+  printable STL all come from it; `tests/test_pieces.py` fails if the committed STL is not the generated one.
+  The body origin of a piece is at mid-height whatever its shape.
 - Seed bank `dev` is for tuning. Never run, inspect or tune on `heldout` except to produce a reported number.
 - World frame: z up, origin at the arm base. Quaternions in MuJoCo order (w, x, y, z).
 - Camera: `msg_camera` on `msg_gripper_link`, 1280x720, 51.5 degrees vertical FOV. Uncalibrated against the
@@ -141,6 +144,7 @@ PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --bank dev --actuators gue
 PYTHONPATH=src .venv/bin/python -m vaucanson.eval.testvectors record --policy scripted --out runs/vectors/scripted.npz
 PYTHONPATH=src .venv/bin/python -m vaucanson.eval.testvectors verify --policy scripted runs/vectors/scripted.npz
 PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --policy scripted-blind --bank dev      # no perception
+PYTHONPATH=src .venv/bin/python -m vaucanson.sim.pieces --stl assets/tasks/pawn.stl           # regenerate the printable pawn
 ```
 
 Eddie only, on the arm (never run these as the agent; hard rule 1):

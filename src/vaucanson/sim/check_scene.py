@@ -150,7 +150,7 @@ def check_baseline(scene: str) -> dict:
             if which is not None:  # unused pawns wait on the floor; they must not sit inside scene geometry
                 env.reset(tasks[0], seeds[0])
                 m, d = env.model, env.data
-                envg, pawns = set(env_geoms(m)), set(env.pawn_geom[env.active:])
+                envg, pawns = set(env_geoms(m)), set().union(*env.pawn_geoms[env.active:])
                 stuck = sorted({m.geom(c.geom1 if c.geom1 in envg else c.geom2).name for c in d.contact[:d.ncon]
                                 if {c.geom1, c.geom2} & envg and {c.geom1, c.geom2} & pawns})
                 if stuck:

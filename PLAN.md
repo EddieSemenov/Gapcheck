@@ -131,7 +131,8 @@ Runnable check: `.venv/bin/python -m vaucanson.sim.check_model`
 Result: `PYTHONPATH=src .venv/bin/python -m vaucanson.eval.run --policy scripted --bank dev --check` passes.
 
 - Scene: 6x6 board of 28 mm squares centred 0.21 m in front of the base (sized from a reach map: pointing
-  straight down, the gripper covers a disc of about 0.31 m radius), cylinder pawn 14 mm x 40 mm, 8 g.
+  straight down, the gripper covers a disc of about 0.31 m radius), cylinder pawn 14 mm x 40 mm, 8 g
+  (replaced by a pawn shape on 2026-12-10; see "Pawn shape" below for the numbers on it).
 - Scripted baseline with ground-truth poses, dev bank: 20/20 episodes (95% interval 84 to 100%), median
   placement error 0.5 mm, median time 11 s, no safety-clipped steps, second run identical hash for hash.
 - Pose-noise sweep (sigma per axis on pawn and board positions, redrawn at every look), 20 episodes each:
@@ -165,6 +166,33 @@ Runnable check: `.venv/bin/python -m vaucanson.eval.run --policy scripted --bank
 - A second run gives identical state hashes and results.
 - Scripted baseline succeeds on at least 90% of episodes; safety-clipped steps below 5%.
 - The noise sweep reports success rate at 0, 2, 5 and 10 mm of pose noise. This sets the M2 target.
+
+### Pawn shape (2026-12-10)
+
+The cylinders are replaced by a pawn-shaped piece, `sim/pieces.py`. One profile gives the sim's collision
+shape (a stack of 1 to 2 mm cylinders and a sphere for the head), the mesh shown in renders, and the printable
+part `assets/tasks/pawn.stl`, so the piece on the real board is the piece in the sim. Same footprint and height
+as the cylinder (14 mm base, 40 mm tall). The collar and the head are both 11 mm across, so parallel jaws meet
+it at two heights and it cannot swing in the grip. Printed solid in PLA it weighs 3.6 g (the cylinder was set
+to 8 g). `ChessEnv(piece="cylinder")` still gives the old shape.
+
+Every number above this note, and in tracks A and M4, was measured on cylinders. Measured again on the pawn,
+scripted baseline, dev bank, no change to the policy:
+
+- M1 check: passes, 20/20, median placement error 0.3 mm (cylinder 0.4), median time 11.4 s.
+- Pose-noise sweep: 0 mm 100%, 2 mm 100%, 3 mm 95%, 4 mm 75% (cylinder 85%), 5 mm 60% (70%), 10 mm 20% (25%).
+  The pawn is less forgiving above 3 mm; the M2 target of about 3 mm stands.
+- Hidden joint offsets: 20/20 up to 1 degree (1.9 mm at 1 degree), 10/20 at 2 degrees (cylinder 12/20).
+- `--actuators guess_v0`: 20/20, median 0.8 mm, worst 3.7 mm.
+- `--policy scripted-blind`: 18/20, median 4.0 mm, both failures placement. Same as the cylinder.
+- S3 keep-out check: passes.
+
+Not checked: how it looks. This machine had no OpenGL, so nothing was rendered; the mesh is closed and wound
+outward (checked with trimesh), but run the S1 check and look at `runs/s1/*.png`. Not printed either: the
+underside of the head is an overhang of about 50 degrees, which should print without support but is untested.
+
+Only the pawn exists. Other pieces need a profile each in `sim/pieces.py`; a knight is not a solid of
+revolution and would need its own mesh.
 
 ## M2: perception on the gripper camera, reported as pose error
 
